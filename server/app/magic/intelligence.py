@@ -163,11 +163,42 @@ def _parse_llm_json(text: str) -> dict | None:
     return None
 
 
+def _merge_ai_intelligence(base_intelligence: dict, ai_data: dict) -> None:
+    target_aud = (
+        ai_data.get("targetAudience")
+        or ai_data.get("who")
+        or ai_data.get("target_audience")
+        or base_intelligence["targetAudience"]
+    )
+    why_now = (
+        ai_data.get("whyNow")
+        or ai_data.get("why_now")
+        or base_intelligence["whyNow"]
+    )
+    base_intelligence.update({
+        "name": ai_data.get("name") or base_intelligence["name"],
+        "summary": ai_data.get("summary") or base_intelligence["summary"],
+        "description": ai_data.get("description") or base_intelligence["description"],
+        "problem": ai_data.get("problem") or base_intelligence["problem"],
+        "targetAudience": target_aud,
+        "target_audience": target_aud,
+        "solution": ai_data.get("solution") or base_intelligence["solution"],
+        "whyNow": why_now,
+        "why_now": why_now,
+        "category": ai_data.get("category") or base_intelligence["category"],
+        "client": ai_data.get("client") or base_intelligence["client"],
+        "field": ai_data.get("field") or base_intelligence["field"],
+        "role": ai_data.get("role") or base_intelligence["role"],
+    })
+
+
 async def generate_project_intelligence(website_data: dict, repo_data: dict) -> dict:
     """Generates project intelligence with strategic pillars (problem, who, solution, why now, summary).
 
-    If an AI API key (GEMINI_API_KEY) is available, calls Gemini for deep synthesis;
-    otherwise gracefully uses the deterministic strategic analyzer.
+    Priority order:
+      1. Dahl inference (MiniMax M2.7 → DeepSeek Flash → GLM 5.3 Flash)
+      2. Google Gemini (failover, tried only when all Dahl models fail)
+      3. Deterministic rule-based synthesis (always available, no API required)
     """
     base_intelligence = synthesize_project_intelligence(website_data, repo_data)
 
@@ -183,16 +214,29 @@ async def generate_project_intelligence(website_data: dict, repo_data: dict) -> 
         load_dotenv(root_env)
     load_dotenv()
 
-    gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-    if gemini_key:
-        gemini_key = gemini_key.strip()
-        readme_snippet = (repo_data.get("readmeSnippet") or "")[:1500]
-        prompt = f"""You are an elite technology venture strategist, product architect, and portfolio copywriter.
-Analyze the following verified facts from a deployed project's website and GitHub repository:
+    dahl_key = (os.getenv("DAHL_API_KEY") or "").strip()
+    gemini_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
+
+    if not dahl_key and not gemini_key:
+        return base_intelligence
+
+    readme_snippet = (repo_data.get("readmeSnippet") or "")[:1500]
+    text_preview = (website_data.get("textPreview") or "")[:1500]
+    navigation = website_data.get("navigation") or []
+    prompt = f"""You are an elite technology venture strategist, product architect, and portfolio copywriter.
+Analyze the following verified facts from a deployed project's website and GitHub repository.
+
+CRITICAL RULES — strictly enforced:
+- Every claim must be directly traceable to the source material below (website text, headings, navigation, description, or README).
+- Do NOT invent features, users, or pain points that are not evidenced in the source.
+- Do NOT use generic filler phrases such as "navigating complex workflows", "disparate data streams", "knowledge workers", "fast-moving product teams", "tedious manual effort", or any phrase that could apply to any product.
+- Write specifically about THIS project. If the source is sparse on a field, write a short honest sentence rather than padding with vague language.
 
 Project Title: {website_data.get('title') or base_intelligence['name']}
 Website Description: {website_data.get('description')}
 Website Headings: {website_data.get('headings')}
+Website Navigation Labels: {navigation}
+Website Body Text (first 1500 chars): {text_preview}
 Repository Name: {repo_data.get('fullName')}
 Repository Description: {repo_data.get('description')}
 Repository README snippet: {readme_snippet}
@@ -207,10 +251,10 @@ Produce a thorough, deeply compelling, highly specific project analysis in JSON 
 - "name": Clean, punchy project title (e.g. {base_intelligence['name']})
 - "summary": A crisp 1-2 sentence executive summary of what this specific project does and why it matters
 - "description": A thorough, engaging 2-3 paragraph description explaining what the product actually does, its architecture, and real-world value
-- "problem": The Problem (Core Friction / Pain Point) — The concrete, real-world pain point or architectural inefficiency that this specific project was created to solve
-- "targetAudience": The Who (Target Audience & Customers) — The specific users, teams, or market segments experiencing this friction who will use or adopt this solution
-- "solution": The Solution & Unique Approach — What makes this specific system, UX, or technical approach uniquely capable of solving the problem
-- "whyNow": Why Now? (Inflection Point / Market Timing) — The specific technological breakthroughs, platform dynamics, or market conditions that make this the optimal time for this solution
+- "problem": The Problem (Core Friction / Pain Point) — The concrete, real-world pain point this product was built to solve, derived from the site's own framing and copy
+- "targetAudience": The Who (Target Audience & Customers) — The specific type of person or business the site is clearly aimed at, inferred from its language, copy, and navigation
+- "solution": The Solution & Unique Approach — The specific capabilities and workflows this product provides, naming actual features visible on the site
+- "whyNow": Why Now? — Why this product is relevant today, grounded in its actual domain (payments, compliance, education, etc.) — not generic AI trends unless AI is central to this specific product
 - "category": Primary category (e.g. AI Workflow Platform, FinTech Engine, Developer Infrastructure, Creative Portfolio)
 - "client": Creator or organization
 - "field": Primary technical discipline
@@ -218,22 +262,54 @@ Produce a thorough, deeply compelling, highly specific project analysis in JSON 
 
 Output ONLY valid JSON matching this schema."""
 
-        # Support modern Gemini endpoints with robust fallback
-        candidate_models = [
-            "gemini-3.6-flash",
-            "gemini-3.5-flash",
-            "gemini-flash-latest",
-            "gemini-2.5-flash-lite",
-            "gemini-3.7-flash",
+    # ── 1. Dahl (top priority) ───────────────────────────────────────────────
+    dahl_succeeded = False
+    if dahl_key:
+        dahl_models = [
+            "MiniMaxAI/MiniMax-M2.7",           # MiniMax M2.7
+            "deepseek-ai/DeepSeek-V4-Flash-0731",  # DeepSeek Flash
+            "zai-org/GLM-5.3-Flash",               # GLM 5.3 Flash
         ]
-        for model_name in candidate_models:
+        for model_name in dahl_models:
+            try:
+                async with httpx.AsyncClient(timeout=30.0) as client:
+                    res = await client.post(
+                        "https://inference.dahl.global/v1/chat/completions",
+                        headers={
+                            "Authorization": f"Bearer {dahl_key}",
+                            "Content-Type": "application/json",
+                        },
+                        json={
+                            "model": model_name,
+                            "messages": [{"role": "user", "content": prompt}],
+                        },
+                    )
+                if res.status_code == 200:
+                    choices = res.json().get("choices", [])
+                    if choices:
+                        content = choices[0].get("message", {}).get("content", "")
+                        ai_data = _parse_llm_json(content)
+                        if ai_data:
+                            _merge_ai_intelligence(base_intelligence, ai_data)
+                            dahl_succeeded = True
+                            break
+            except Exception:
+                continue
+
+    # ── 2. Gemini (failover — only reached when all Dahl models fail) ────────
+    if not dahl_succeeded and gemini_key:
+        gemini_models = [
+            "gemini-2.5-flash-lite",
+            "gemini-2.5-flash",
+            "gemini-2.0-flash",
+            "gemini-1.5-flash",
+        ]
+        for model_name in gemini_models:
             try:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={gemini_key}"
                 payload = {
                     "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {
-                        "responseMimeType": "application/json"
-                    }
+                    "generationConfig": {"responseMimeType": "application/json"},
                 }
                 async with httpx.AsyncClient(timeout=30.0) as client:
                     res = await client.post(
@@ -241,42 +317,15 @@ Output ONLY valid JSON matching this schema."""
                         headers={"Content-Type": "application/json"},
                         json=payload,
                     )
-                    if res.status_code == 200:
-                        candidates = res.json().get("candidates", [])
-                        if candidates:
-                            parts = candidates[0].get("content", {}).get("parts", [])
-                            if parts:
-                                text_resp = parts[0].get("text", "")
-                                ai_data = _parse_llm_json(text_resp)
-                                if ai_data:
-                                    target_aud = (
-                                        ai_data.get("targetAudience")
-                                        or ai_data.get("who")
-                                        or ai_data.get("target_audience")
-                                        or base_intelligence["targetAudience"]
-                                    )
-                                    why_now_val = (
-                                        ai_data.get("whyNow")
-                                        or ai_data.get("why_now")
-                                        or base_intelligence["whyNow"]
-                                    )
-
-                                    base_intelligence.update({
-                                        "name": ai_data.get("name") or base_intelligence["name"],
-                                        "summary": ai_data.get("summary") or base_intelligence["summary"],
-                                        "description": ai_data.get("description") or base_intelligence["description"],
-                                        "problem": ai_data.get("problem") or base_intelligence["problem"],
-                                        "targetAudience": target_aud,
-                                        "target_audience": target_aud,
-                                        "solution": ai_data.get("solution") or base_intelligence["solution"],
-                                        "whyNow": why_now_val,
-                                        "why_now": why_now_val,
-                                        "category": ai_data.get("category") or base_intelligence["category"],
-                                        "client": ai_data.get("client") or base_intelligence["client"],
-                                        "field": ai_data.get("field") or base_intelligence["field"],
-                                        "role": ai_data.get("role") or base_intelligence["role"],
-                                    })
-                                    break
+                if res.status_code == 200:
+                    candidates = res.json().get("candidates", [])
+                    if candidates:
+                        parts = candidates[0].get("content", {}).get("parts", [])
+                        if parts:
+                            ai_data = _parse_llm_json(parts[0].get("text", ""))
+                            if ai_data:
+                                _merge_ai_intelligence(base_intelligence, ai_data)
+                                break
             except Exception:
                 continue
 
