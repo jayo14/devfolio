@@ -103,7 +103,7 @@ export default function ImageUploadField({
         {uploading ? (
           <div className="flex items-center gap-2 py-3 font-inconsolata text-xs text-accent">
             <Loader2 className="h-4 w-4 animate-spin" />
-            <span>UPLOADING TO NEON STORAGE...</span>
+            <span>UPLOADING TO CLOUDINARY...</span>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-1.5 py-1 text-center">
@@ -112,7 +112,7 @@ export default function ImageUploadField({
               <span className="text-accent font-medium">Click to upload</span> or drag and drop image
             </p>
             <p className="font-inconsolata text-[10px] text-white/40 uppercase tracking-wider">
-              PNG, JPG, WEBP, SVG UP TO 15MB • SAVED TO NEON STORAGE
+              PNG, JPG, WEBP, SVG UP TO 15MB • SAVED TO CLOUDINARY
             </p>
           </div>
         )}

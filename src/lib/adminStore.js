@@ -69,7 +69,13 @@ async function uploadImageFile(file, token = null) {
   }
 
   const data = await res.json();
-  const fullUrl = API_BASE ? `${API_BASE.replace(/\/+$/, "")}${data.url}` : data.url;
+  // Cloudinary returns an absolute CDN URL (secure_url). Legacy storage returns
+  // a relative /api/storage/... path that must be prefixed with API_BASE.
+  let imageUrl = data.secure_url || data.url || "";
+  if (imageUrl && !/^https?:\/\//i.test(imageUrl) && API_BASE) {
+    imageUrl = `${API_BASE.replace(/\/+$/, "")}${imageUrl}`;
+  }
+  const fullUrl = imageUrl;
   return { ...data, fullUrl };
 }
 
