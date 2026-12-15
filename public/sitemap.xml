@@ -1,28 +1,55 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+        xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
     <loc>https://samueljohn.vercel.app/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://samueljohn.vercel.app/work</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://samueljohn.vercel.app/blog</loc>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://samueljohn.vercel.app/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://samueljohn.vercel.app/" />
   </url>
   <url>
     <loc>https://samueljohn.vercel.app/about-us</loc>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://samueljohn.vercel.app/about-us" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://samueljohn.vercel.app/about-us" />
+  </url>
+  <url>
+    <loc>https://samueljohn.vercel.app/work</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://samueljohn.vercel.app/work" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://samueljohn.vercel.app/work" />
+  </url>
+  <url>
+    <loc>https://samueljohn.vercel.app/blog</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://samueljohn.vercel.app/blog" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://samueljohn.vercel.app/blog" />
   </url>
   <url>
     <loc>https://samueljohn.vercel.app/contact</loc>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://samueljohn.vercel.app/contact" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://samueljohn.vercel.app/contact" />
+  </url>
+  <url>
+    <loc>https://samueljohn.vercel.app/ultility-pages/license</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.4</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://samueljohn.vercel.app/ultility-pages/license" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://samueljohn.vercel.app/ultility-pages/license" />
   </url>
 </urlset>

@@ -1,5 +1,46 @@
-User-agent: *
+# Devfolio / CodeGallantX robots.txt
+# Production domain: https://samueljohn.vercel.app
+
+# ── Search crawlers (Googlebot, Bingbot, etc.) ───────────────────────────────
+User-agent: Googlebot
 Allow: /
 
+User-agent: Bingbot
+Allow: /
+
+# ── AI search / retrieval bots (allowed to read and cite content) ────────────
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+# ── AI model-training crawlers (opt-out toggle; uncomment Disallow to block) ─
+# User-agent: GPTBot
+# Disallow: /
+#
+# User-agent: ClaudeBot
+# Disallow: /
+#
+# User-agent: Google-Extended
+# Disallow: /
+
+# ── Private / utility routes — keep out of index ─────────────────────────────
+User-agent: *
+Disallow: /admin/
+Disallow: /api/
+
+# ── Sitemap ──────────────────────────────────────────────────────────────────
 Sitemap: https://samueljohn.vercel.app/sitemap.xml
-Agentmap: https://samueljohn.vercel.app/ai-catalog.json

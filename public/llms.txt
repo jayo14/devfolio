@@ -1,15 +1,38 @@
 # CodeGallantX - Samuel John Portfolio
 
-> Full-Stack Engineer and Product Designer portfolio showcasing selected web applications, frontend architecture, backend systems, testimonials, and contact details.
+> Full-stack engineer and product designer portfolio showcasing selected web applications, frontend architecture, backend systems, testimonials, and contact details. Built with React, Vite, Tailwind CSS, and a Python/FastAPI backend.
 
 ## Navigation & Work
 - [Home Page](https://samueljohn.vercel.app/): Main interactive portfolio showcase with engineering tech stack, core services, and client testimonials.
+- [About Us](https://samueljohn.vercel.app/about-us): Profile, technical competencies, tools, and background.
 - [Selected Work](https://samueljohn.vercel.app/work): Production web applications, digital products, and case studies.
-- [About](https://samueljohn.vercel.app/about-us): Profile, technical competencies, tools, and background.
 - [Blog](https://samueljohn.vercel.app/blog): Engineering insights, modern web development, and design patterns.
 - [Contact](https://samueljohn.vercel.app/contact): Project inquiries, freelance contracts, and engineering collaborations.
 
+## Core Topic Pillars
+- Full-stack software engineering & product design
+- AI/ML full-stack engineering & agentic automation
+- Web3 / blockchain engineering
+- FinTech & EdTech engineering
+- Core Web Vitals & web performance
+
 ## Technical Capabilities
-- Frontend: React 19, Vite, Tailwind CSS, TypeScript, Next.js, Framer Motion, GSAP
-- Backend: Python, FastAPI, Django, Node.js, REST APIs, SQL databases
+- Frontend: React 19, Vite, Tailwind CSS, Framer Motion, GSAP, Three.js, TypeScript
+- Backend: Python, FastAPI, Django, Node.js, REST APIs, SQL databases (PostgreSQL, Neon, Supabase)
+- DevOps: Docker, AWS, Vercel, Netlify, GitHub Actions, Kubernetes, Terraform
 - Core Focus: Web Performance, Responsive Architecture, Accessibility (WCAG AA), Core Web Vitals
+
+## Canonical URLs
+- https://samueljohn.vercel.app/
+- https://samueljohn.vercel.app/about-us
+- https://samueljohn.vercel.app/work
+- https://samueljohn.vercel.app/blog
+- https://samueljohn.vercel.app/contact
+- https://samueljohn.vercel.app/ultility-pages/license
+
+## Contact
+- Email: johnayobami77@proton.me
+- Phone: +2348067954912
+- GitHub: https://github.com/jayo14/
+- LinkedIn: https://linkedin.com/in/john-samuel-cgx
+- X / Twitter: https://x.com/JohnASamue24013
