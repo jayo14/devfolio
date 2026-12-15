@@ -146,6 +146,18 @@ def publish_magic_project(
     cover_image = data.imageUrl or job.mockup_url or job.desktop_screenshot
     slider_image = data.sliderImage or cover_image
 
+    # Technologies: merge published data + AI-detected stack from the job
+    ai_techs = []
+    try:
+        if job.ai_analysis_json:
+            ai_data = json.loads(job.ai_analysis_json)
+            ai_techs = ai_data.get("technologies", []) or []
+    except Exception:
+        pass
+    project_technologies = sorted(
+        list(set((data.technologies or []) + ai_techs))
+    )[:12]
+
     project = Project(
         id=pid,
         title=data.title.strip(),
@@ -163,6 +175,7 @@ def publish_magic_project(
         role=data.role.strip(),
         completed_date=data.completedDate.strip(),
         live_url=data.liveUrl.strip(),
+        technologies=json.dumps(project_technologies),
     )
     db.add(project)
 
