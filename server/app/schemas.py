@@ -1,5 +1,21 @@
 from datetime import datetime
 from pydantic import BaseModel, HttpUrl
+import json
+
+
+def _parse_technologies(obj) -> list:
+    """Parse the stored ``technologies`` column (JSON text) into a Python list."""
+    raw = getattr(obj, "technologies", None) or "[]"
+    if isinstance(raw, list):
+        return raw
+    if isinstance(raw, str):
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, list):
+                return parsed
+        except Exception:
+            pass
+    return []
 
 
 # ── Projects ─────────────────────────────────────────────────
@@ -20,6 +36,7 @@ class ProjectCreate(BaseModel):
     role: str = ""
     completedDate: str = ""
     liveUrl: str = ""
+    technologies: list[str] = []
 
 
 class ProjectUpdate(BaseModel):
@@ -37,6 +54,7 @@ class ProjectUpdate(BaseModel):
     role: str | None = None
     completedDate: str | None = None
     liveUrl: str | None = None
+    technologies: list[str] | None = None
 
 
 class ProjectOut(BaseModel):
@@ -56,6 +74,7 @@ class ProjectOut(BaseModel):
     role: str
     completedDate: str
     liveUrl: str
+    technologies: list[str]
     createdAt: datetime
 
     model_config = {"from_attributes": True}
@@ -79,6 +98,7 @@ class ProjectOut(BaseModel):
             role=obj.role or "",
             completedDate=obj.completed_date or "",
             liveUrl=obj.live_url or "",
+            technologies=_parse_technologies(obj),
             createdAt=obj.created_at,
         )
 

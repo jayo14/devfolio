@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -25,6 +26,7 @@ INITIAL_PROJECTS = [
         "role": "Design & Full-Stack Development",
         "completedDate": "2024-07-06",
         "liveUrl": "https://stephaniebruce.co/?ref=lapaninja#myth-fans",
+        "technologies": ["Next.js", "Tailwind CSS", "Web3", "Solidity", "Ethereum", "Framer Motion"],
     },
     {
         "title": "Apex Analytics Dashboard",
@@ -36,6 +38,7 @@ INITIAL_PROJECTS = [
         "role": "Lead Frontend Engineer",
         "completedDate": "2024-11-15",
         "liveUrl": "https://example.com/apex",
+        "technologies": ["React", "TypeScript", "Next.js", "Tailwind CSS", "PostgreSQL", "Chart.js"],
     },
     {
         "title": "Lumina Creative Studio",
@@ -47,6 +50,7 @@ INITIAL_PROJECTS = [
         "role": "Creative Developer",
         "completedDate": "2025-01-20",
         "liveUrl": "https://example.com/lumina",
+        "technologies": ["Next.js", "Tailwind CSS", "Framer Motion", "Three.js", "React"],
     },
 ]
 
@@ -96,6 +100,7 @@ def seed():
                     role=item["role"],
                     completed_date=item["completedDate"],
                     live_url=item["liveUrl"],
+                    technologies=json.dumps(item.get("technologies", [])),
                 )
                 db.add(proj)
             db.commit()

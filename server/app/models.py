@@ -34,6 +34,7 @@ class Project(Base):
     role = Column(String(255), default="")
     completed_date = Column(String(32), default="")
     live_url = Column(Text, default="")
+    technologies = Column(Text, default="[]")
     created_at = Column(
         DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
     )

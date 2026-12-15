@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
+import json
 
 from app.database import get_db
 from app.models import Project, User, _slugify, _generate_id
@@ -76,6 +77,7 @@ def create_project(
         role=data.role,
         completed_date=data.completedDate,
         live_url=data.liveUrl,
+        technologies=json.dumps(data.technologies or []),
     )
     db.add(project)
     db.commit()
@@ -104,10 +106,13 @@ def update_project(
         "liveUrl": "live_url",
         "targetAudience": "target_audience",
         "whyNow": "why_now",
+        "technologies": "technologies",
     }
 
     for key, value in updates.items():
         col = field_map.get(key, key)
+        if key == "technologies":
+            value = json.dumps(value or [])
         setattr(project, col, value)
 
     # Re-derive slug if title changed
