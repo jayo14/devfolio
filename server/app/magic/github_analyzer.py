@@ -4,6 +4,8 @@ import os
 import re
 import httpx
 
+from app.magic.retry import RetryConfig, retry_async
+
 # Comprehensive mapping categorized by architectural domain
 DOMAIN_FRAMEWORKS = {
     "frontend": {
@@ -166,6 +168,26 @@ def should_skip_path(path: str) -> bool:
     return any(p in IGNORED_PATH_SEGMENTS for p in parts)
 
 
+_gh_retry = RetryConfig(max_retries=4, base_delay=2.0, max_delay=45.0)
+
+
+async def _gh_get(client: httpx.AsyncClient, url: str, headers: dict, timeout: float = 15.0) -> httpx.Response:
+    """Wrapped GET with exponential backoff and rate-limit respect."""
+
+    async def _fetch() -> httpx.Response:
+        resp = await client.get(url, headers=headers, timeout=timeout)
+        if resp.status_code in (403, 429):
+            raise httpx.HTTPStatusError(
+                f"GitHub rate limited (HTTP {resp.status_code})",
+                request=resp.request,
+                response=resp,
+            )
+        resp.raise_for_status()
+        return resp
+
+    return await retry_async(_fetch, config=_gh_retry)
+
+
 async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> dict:
     """Inspects a GitHub repository including Monorepos (frontend, backend, mobile/expo, ai/ml)."""
     headers = {
@@ -181,19 +203,23 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
     languages_data = {}
 
     async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
-        # 1. Fetch repository metadata
-        resp = await client.get(api_url, headers=headers)
-        if resp.status_code == 200:
+        # 1. Fetch repository metadata (with retry)
+        try:
+            resp = await _gh_get(client, api_url, headers, timeout)
             repo_data = resp.json()
-        elif resp.status_code == 404:
-            raise ValueError(f"GitHub repository '{owner}/{repo}' was not found or is private.")
-        else:
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code == 404:
+                raise ValueError(f"GitHub repository '{owner}/{repo}' was not found or is private.")
+            logger.warning("GitHub metadata fetch failed after retries: %s", e)
             repo_data = {"name": repo, "description": "", "topics": []}
 
-        # 2. Fetch repository languages
-        lang_resp = await client.get(f"{api_url}/languages", headers=headers)
-        if lang_resp.status_code == 200:
+        # 2. Fetch repository languages (with retry)
+        try:
+            lang_resp = await _gh_get(client, f"{api_url}/languages", headers, timeout)
             languages_data = lang_resp.json()
+        except Exception as e:
+            logger.warning("GitHub languages fetch failed after retries: %s", e)
+            languages_data = {}
 
         default_branch = repo_data.get("default_branch", "main")
 
@@ -201,12 +227,11 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
         tree_paths = []
         tree_url = f"{api_url}/git/trees/{default_branch}?recursive=1"
         try:
-            tree_resp = await client.get(tree_url, headers=headers)
-            if tree_resp.status_code == 200:
-                raw_tree = tree_resp.json().get("tree", [])
-                tree_paths = [item["path"] for item in raw_tree if not should_skip_path(item.get("path", ""))]
-        except Exception:
-            pass
+            tree_resp = await _gh_get(client, tree_url, headers, timeout)
+            raw_tree = tree_resp.json().get("tree", [])
+            tree_paths = [item["path"] for item in raw_tree if not should_skip_path(item.get("path", ""))]
+        except Exception as e:
+            logger.warning("GitHub tree fetch failed after retries: %s", e)
 
         # Fallback if tree was unavailable or rate-limited
         if not tree_paths:
@@ -272,9 +297,8 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
         async def fetch_manifest(filename):
             raw_url = f"https://raw.githubusercontent.com/{owner}/{repo}/{default_branch}/{filename}"
             try:
-                raw_resp = await client.get(raw_url, headers=headers)
-                if raw_resp.status_code == 200:
-                    return filename, raw_resp.text
+                raw_resp = await _gh_get(client, raw_url, headers, timeout)
+                return filename, raw_resp.text
             except Exception:
                 pass
             return filename, ""
