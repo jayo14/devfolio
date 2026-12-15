@@ -16,3 +16,4 @@ beautifulsoup4>=4.12.0
 boto3>=1.34.0
 python-multipart>=0.0.9
 resend>=2.44.0
+cloudinary>=1.37.0
