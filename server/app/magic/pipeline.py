@@ -109,14 +109,14 @@ async def execute_magic_pipeline(job_id: str):
             job.desktop_screenshot = f"/static/magic/{job_id}/desktop.png"
             job.mobile_screenshot = f"/static/magic/{job_id}/mobile.png"
 
-            # Upload screenshots to Neon S3 storage for persistent cloud hosting
+            # Upload screenshots to Cloudinary for persistent cloud hosting
             try:
-                from app.storage import upload_bytes
+                from app.cloudinary_storage import upload_image as cld_upload_image
                 if desktop_path and desktop_path.exists():
-                    d_res = upload_bytes(desktop_path.read_bytes(), "desktop.png", "image/png", folder=f"magic/{job_id}")
+                    d_res = cld_upload_image(desktop_path.read_bytes(), "desktop.png", "image/png", folder=f"magic/{job_id}")
                     job.desktop_screenshot = d_res["url"]
                 if mobile_path and mobile_path.exists():
-                    m_res = upload_bytes(mobile_path.read_bytes(), "mobile.png", "image/png", folder=f"magic/{job_id}")
+                    m_res = cld_upload_image(mobile_path.read_bytes(), "mobile.png", "image/png", folder=f"magic/{job_id}")
                     job.mobile_screenshot = m_res["url"]
             except Exception:
                 pass
@@ -144,11 +144,11 @@ async def execute_magic_pipeline(job_id: str):
             create_mockup_composition(desktop_path, mobile_path, mockup_path, theme=theme_data)
             job.mockup_url = f"/static/magic/{job_id}/mockup.jpg"
 
-            # Upload mockup to Neon S3 storage for persistent cloud hosting
+            # Upload mockup to Cloudinary for persistent cloud hosting
             try:
-                from app.storage import upload_bytes
+                from app.cloudinary_storage import upload_image as cld_upload_image
                 if mockup_path and mockup_path.exists():
-                    mock_res = upload_bytes(mockup_path.read_bytes(), "mockup.jpg", "image/jpeg", folder=f"magic/{job_id}")
+                    mock_res = cld_upload_image(mockup_path.read_bytes(), "mockup.jpg", "image/jpeg", folder=f"magic/{job_id}")
                     job.mockup_url = mock_res["url"]
             except Exception:
                 pass
