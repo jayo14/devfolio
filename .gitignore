@@ -19,3 +19,5 @@ server/__pycache__/
 server/static/magic/**
 !server/static/magic/.gitkeep
 
+transcript.md
+
