@@ -1,7 +1,151 @@
+import asyncio
 import re
 from urllib.parse import urljoin, urlparse
 import httpx
 from bs4 import BeautifulSoup
+
+from app.magic.retry import RetryConfig, retry_async
+
+# ── Framework / library detection from website HTML ──────────────────────────
+# Scans <script src>, <link href>, meta tags, and visible text for framework
+# fingerprints so the frontend stack is visible even when GitHub is unreachable.
+WEBSITE_TEXT_PATTERNS = [
+    # Text-only patterns (require word-boundary to reduce false positives)
+    (r"\bnext\.js\b|\bnextjs\b", "Next.js"),
+    (r"\breact\b", "React"),
+    (r"\bvue\.js\b|\bvuejs\b", "Vue.js"),
+    (r"\bnuxt\b", "Nuxt"),
+    (r"\bsvelte\b", "Svelte"),
+    (r"\bastro\b", "Astro"),
+    (r"\btailwind\b", "Tailwind CSS"),
+    (r"\bframer motion\b", "Framer Motion"),
+    (r"\bthree\.js\b|threejs", "Three.js"),
+    (r"\bzustand\b", "Zustand"),
+    (r"\bradix ui\b", "Radix UI"),
+    (r"\bshadcn\b", "Shadcn UI"),
+    (r"\bfastapi\b", "FastAPI"),
+    (r"\bdjango\b", "Django"),
+    (r"\bexpress\b", "Express"),
+    (r"\bflask\b", "Flask"),
+    (r"\bopenai\b", "OpenAI"),
+    (r"\banthropic\b", "Anthropic"),
+    (r"\bsupabase\b", "Supabase"),
+    (r"\bneon\b", "Neon"),
+    (r"\bpostgresql\b|\bpostgres\b", "PostgreSQL"),
+    (r"\bmongodb\b", "MongoDB"),
+    (r"\bredis\b", "Redis"),
+    (r"\bdocker\b", "Docker"),
+    (r"\baws\b", "AWS"),
+    (r"\bvercel\b", "Vercel"),
+    (r"\bnetlify\b", "Netlify"),
+]
+
+WEBSITE_TECH_PATTERNS = [
+    # Frontend frameworks & meta-frameworks
+    (r"next\.js|_next/|next/dist", "Next.js"),
+    (r"react(?:-dom)?\.", "React"),
+    (r"react\b", "React"),
+    (r"vue(?:\.runtime)?\.", "Vue.js"),
+    (r"\bvue\b", "Vue.js"),
+    (r"nuxt\.|nuxt/", "Nuxt"),
+    (r"svelte\.", "Svelte"),
+    (r"astro\.", "Astro"),
+    (r"remix\.", "Remix"),
+    (r"angular\.", "Angular"),
+    (r"solid-js|solid\.", "Solid.js"),
+    (r"qwik\.", "Qwik"),
+    # Styling / UI
+    (r"tailwindcss|tailwind\.css|tailwindcss\b", "Tailwind CSS"),
+    (r"bootstrap\.", "Bootstrap"),
+    (r"chakra-ui|@chakra-ui", "Chakra UI"),
+    (r"mui\.material|@mui", "Material UI"),
+    (r"radix-ui|@radix-ui", "Radix UI"),
+    (r"shadcn|shadcn-ui", "Shadcn UI"),
+    (r"framer-motion|framer\.motion", "Framer Motion"),
+    (r"gsap\.", "GSAP"),
+    (r"three\.|threejs", "Three.js"),
+    (r"zustand\.", "Zustand"),
+    (r"@tanstack/react-query|react-query", "TanStack Query"),
+    (r"redux\.", "Redux"),
+    # Build tools
+    (r"\bvite\b", "Vite"),
+    (r"webpack\.", "Webpack"),
+    (r"esbuild\.", "esbuild"),
+    # Mobile
+    (r"react-native\.", "React Native"),
+    (r"expo\.", "Expo"),
+    (r"flutter\.", "Flutter"),
+    # Backend hints (from headers / API paths / meta)
+    (r"fastapi\.", "FastAPI"),
+    (r"django\.", "Django"),
+    (r"express\.", "Express"),
+    (r"flask\.", "Flask"),
+    (r"laravel\.", "Laravel"),
+    (r"rails\.", "Ruby on Rails"),
+    # AI / ML
+    (r"openai\.", "OpenAI"),
+    (r"anthropic\.", "Anthropic"),
+    (r"langchain\.", "LangChain"),
+    (r"huggingface|hugging_face", "Hugging Face"),
+    (r"pinecone\.", "Pinecone"),
+    (r"chromadb\.", "ChromaDB"),
+    (r"supabase\.", "Supabase"),
+    (r"neon\.(tech|db)", "Neon"),
+    # Databases
+    (r"postgres(?:ql)?\b", "PostgreSQL"),
+    (r"mysql\b", "MySQL"),
+    (r"mongodb\b", "MongoDB"),
+    (r"redis\b", "Redis"),
+    (r"sqlite\b", "SQLite"),
+    # DevOps
+    (r"docker\b", "Docker"),
+    (r"kubernetes\b|k8s\b", "Kubernetes"),
+    (r"aws\.amazonaws|amazonaws\.com|boto3|@aws-sdk", "AWS"),
+    (r"vercel\.", "Vercel"),
+    (r"netlify\.", "Netlify"),
+    (r"github\.io|github\.com", "GitHub"),
+    (r"cloudflare\.(com|workers)", "Cloudflare"),
+]
+
+IGNORED_SRC_KEYWORDS = ("google-analytics", "googletagmanager", "facebook.net", "hotjar", "intercom")
+
+
+def detect_website_technologies(soup: BeautifulSoup, html: str, final_url: str) -> set:
+    """Extract candidate technologies from script/link tags, meta tags, and visible text."""
+    detected = set()
+
+    # 1. <script src="..."> and <link href="..."> URLs
+    for tag in soup.find_all(["script", "link"]):
+        src = tag.get("src") or tag.get("href") or ""
+        if not src:
+            continue
+        src_lower = src.lower()
+        if any(k in src_lower for k in IGNORED_SRC_KEYWORDS):
+            continue
+        for pattern, label in WEBSITE_TECH_PATTERNS:
+            if re.search(pattern, src_lower, re.IGNORECASE):
+                detected.add(label)
+
+    # 2. Meta generator / framework tags
+    for meta in soup.find_all("meta"):
+        content = (meta.get("content") or "").lower()
+        name = (meta.get("name") or "").lower()
+        prop = (meta.get("property") or "").lower()
+        corpus = f"{name} {prop} {content}"
+        for pattern, label in WEBSITE_TECH_PATTERNS:
+            if re.search(pattern, corpus, re.IGNORECASE):
+                detected.add(label)
+
+    # 3. Visible body text (bounded, to avoid false positives)
+    for script in soup(["script", "style", "svg", "noscript"]):
+        script.extract()
+    body_text = " ".join(soup.get_text(separator=" ", strip=True).split())
+    text_corpus = body_text.lower()[:5000]
+    for pattern, label in WEBSITE_TEXT_PATTERNS:
+        if re.search(pattern, text_corpus, re.IGNORECASE):
+            detected.add(label)
+
+    return detected
 
 
 def extract_color_palette(html: str, soup: BeautifulSoup) -> dict:
@@ -78,6 +222,26 @@ def extract_color_palette(html: str, soup: BeautifulSoup) -> dict:
     return colors
 
 
+_web_retry = RetryConfig(max_retries=3, base_delay=1.5, max_delay=15.0)
+
+
+async def _web_get(client: httpx.AsyncClient, url: str, headers: dict, timeout: float = 15.0) -> httpx.Response:
+    """Wrapped GET with exponential backoff for transient website fetch errors."""
+
+    async def _fetch() -> httpx.Response:
+        resp = await client.get(url, headers=headers, timeout=timeout)
+        if resp.status_code in (429, 500, 502, 503, 504):
+            raise httpx.HTTPStatusError(
+                f"Website fetch HTTP {resp.status_code}",
+                request=resp.request,
+                response=resp,
+            )
+        resp.raise_for_status()
+        return resp
+
+    return await retry_async(_fetch, config=_web_retry)
+
+
 async def inspect_website(url: str, timeout: float = 15.0) -> dict:
     """Fetches and parses a website using an HTTP client, extracting rich structured facts."""
     headers = {
@@ -90,8 +254,7 @@ async def inspect_website(url: str, timeout: float = 15.0) -> dict:
     }
 
     async with httpx.AsyncClient(follow_redirects=True, timeout=timeout) as client:
-        res = await client.get(url, headers=headers)
-        res.raise_for_status()
+        res = await _web_get(client, url, headers, timeout)
 
     html = res.text
     final_url = str(res.url)
@@ -161,6 +324,9 @@ async def inspect_website(url: str, timeout: float = 15.0) -> dict:
     # Theme & colors
     palette = extract_color_palette(html, soup)
 
+    # Detect technologies from the live website HTML (complements GitHub data)
+    website_techs = detect_website_technologies(soup, html, final_url)
+
     return {
         "url": final_url,
         "title": title,
@@ -171,4 +337,5 @@ async def inspect_website(url: str, timeout: float = 15.0) -> dict:
         "navigation": nav_links[:10],
         "textPreview": clean_text,
         "theme": palette,
+        "websiteTechnologies": sorted(list(website_techs)),
     }
