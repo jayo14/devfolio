@@ -136,7 +136,10 @@ const Hero = ({ showCounters = true }) => {
                     <GhostButton href="/about-us">NixtNocode</GhostButton>
                   </div>
                   <p className="hero-desc-text max-w-[324px] font-inconsolata text-sm sm:text-base text-white/75">
-                    We&apos;re a digital products design and development agency that passionate with the digital experiences.
+                    Full-stack engineer and product designer shipping production web
+                    applications — React, Next.js, Tailwind CSS, FastAPI, Python, and AI/ML
+                    agentic automation. Available for freelance contracts and engineering
+                    collaborations.
                   </p>
                 </div>
               </div>

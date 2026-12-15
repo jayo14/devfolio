@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import PlusCorner from "./PlusCorner.jsx";
 import { Container } from "./Container.jsx";
+import SEOHead from "./SEOHead.jsx";
 
 const schema = z.object({
   firstName: z.string().min(1, "First name is required"),
@@ -126,6 +127,15 @@ function ContactForm() {
 export function Contact({ standalone = false }) {
   return (
     <>
+      <SEOHead
+        path="/contact"
+        title="Contact — CodeGallantX"
+        description="Project inquiries, freelance contracts, and engineering collaborations with Samuel John. Full-stack engineer and product designer."
+        breadcrumbs={[
+          { name: "Home", url: "/" },
+          { name: "Contact", url: "/contact" },
+        ]}
+      />
       {standalone && <section className="inner-banner"><Container><div className="section-heading"><p className="eyebrow">// Contact</p><h1>Get in Touch</h1></div></Container></section>}
       <section id="contact" className={standalone ? "original-contact-page" : "original-contact-section"}>
         <Container>

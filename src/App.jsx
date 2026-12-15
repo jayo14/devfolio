@@ -12,6 +12,8 @@ import Footer from "./components/Footer.jsx";
 import Navbar from "./components/Navbar.jsx";
 import CursorArrowEffect from "./components/CursorArrowEffect.jsx";
 import ServerWarmupBanner from "./components/ServerWarmupBanner.jsx";
+import SEOHead from "./components/SEOHead.jsx";
+import { SITE } from "./lib/seo.js";
 
 // Code split secondary pages so the initial landing bundle is lightweight
 const WorkPage = lazy(() => import("./components/WorkPage.jsx"));
@@ -25,6 +27,16 @@ const NotFound = lazy(() => import("./components/NotFound.jsx"));
 function HomePage({ about = false }) {
   return (
     <>
+      <SEOHead
+        path={about ? "/about-us" : "/"}
+        title={about ? "About Us — CodeGallantX" : "CodeGallantX — Samuel John Portfolio"}
+        description={
+          about
+            ? "Profile, technical competencies, tools, and background of Samuel John — full-stack engineer and product designer."
+            : SITE.description
+        }
+        breadcrumbs={about ? [{ name: "Home", url: "/" }, { name: "About Us" }] : [{ name: "Home" }]}
+      />
       <main id="main-content" tabIndex="-1" className="outline-none">
         <Hero showCounters={!about} />
         <Tools />

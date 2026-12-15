@@ -8,6 +8,7 @@ import { originalAssets } from "../lib/siteData.js";
 import { ChevronRight, AlertCircle, Users, Lightbulb, Clock, Sparkles } from "lucide-react";
 import { resolveImageUrl } from "../lib/imageUrl.js";
 import TechStackList from "./TechStackList.jsx";
+import SEOHead from "./SEOHead.jsx";
 import { extractProjectTechnologies, cleanDescription } from "../lib/techLogos.js";
 
 export default function ProjectPage({ slug }) {
@@ -73,6 +74,25 @@ export default function ProjectPage({ slug }) {
 
   return (
     <>
+      <SEOHead
+        path={`/work/${project.slug}`}
+        title={project.title}
+        description={project.summary || project.description}
+        imageUrl={project.imageUrl}
+        type="project"
+        breadcrumbs={[
+          { name: "Home", url: "/" },
+          { name: "Work", url: "/work" },
+          { name: project.title },
+        ]}
+        project={{
+          field: project.field,
+          technologies: project.technologies,
+          client: project.client,
+          role: project.role,
+          completedDate: project.completedDate,
+        }}
+      />
       <Navbar />
       <main>
         <section className="blog-detail">

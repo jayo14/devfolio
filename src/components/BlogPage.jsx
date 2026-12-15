@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Container } from "./Container.jsx";
 import Footer from "./Footer.jsx";
+import SEOHead from "./SEOHead.jsx";
 import { originalAssets } from "../lib/siteData.js";
 import { useAdminStore } from "../lib/adminStore.js";
 import { ExternalLink } from "lucide-react";
@@ -15,9 +16,18 @@ export default function BlogPage() {
 
   return (
     <main>
+      <SEOHead
+        path="/blog"
+        title="Engineering Blog — CodeGallantX"
+        description="Engineering insights, modern web development, and design patterns by Samuel John."
+        breadcrumbs={[
+          { name: "Home", url: "/" },
+          { name: "Blog", url: "/blog" },
+        ]}
+      />
       <section className="blog-banner">
         <Container>
-          <div className="section-heading"><p className="eyebrow">//Featured Works</p><h1>creative work</h1></div>
+          <div className="section-heading"><p className="eyebrow">// Articles &amp; Insights</p><h1>Engineering Blog</h1><p className="mt-3 font-inconsolata text-sm text-neutral-400">Practical patterns in modern web development, AI/ML engineering, and product design.</p></div>
           <article className="featured-blog-card">
             <a href="/blog/boost-productivity-with-smart-tools" className="featured-blog-image"><img src={originalAssets.blogImages[0]} alt="Boost Productivity with Smart Tools" /></a>
             <div className="featured-blog-copy"><p className="eyebrow">JohnSmith</p><h2>Boost Productivity with Smart Tools</h2><p>Learn how technology simplifies workflows and enhances team collaboration effectively.</p><time dateTime="2024-09-05">Sep 05, 2024</time></div>

@@ -3,6 +3,7 @@ import { Container } from "./Container.jsx";
 import SelectedWork from "./SelectedWork.jsx";
 import Contact from "./Contact.jsx";
 import Footer from "./Footer.jsx";
+import SEOHead from "./SEOHead.jsx";
 import { useAdminStore } from "../lib/adminStore.js";
 import { resolveImageUrl } from "../lib/imageUrl.js";
 import TechStackList from "./TechStackList.jsx";
@@ -88,8 +89,27 @@ export default function WorkPage() {
 
   return (
     <main>
+      <SEOHead
+        path="/work"
+        title="Our Work — CodeGallantX"
+        description="Selected production web applications, digital products, and case studies by Samuel John — full-stack engineering, AI/ML, Web3, FinTech, and EdTech."
+        breadcrumbs={[
+          { name: "Home", url: "/" },
+          { name: "Work", url: "/work" },
+        ]}
+      />
       <section className="inner-banner">
-        <Container><div className="section-heading"><p className="eyebrow">// Work</p><h1>Showcasing design thinking and user experience</h1></div></Container>
+        <Container>
+          <div className="section-heading">
+            <p className="eyebrow">// Our Work</p>
+            <h1>Selected production web applications &amp; case studies</h1>
+            <p className="mt-4 font-inconsolata text-sm text-neutral-400 max-w-md">
+              Full-stack engineering, AI/ML automation, Web3, FinTech, and EdTech
+              projects — each built with a focus on performance, accessibility, and
+              resilient architecture.
+            </p>
+          </div>
+        </Container>
       </section>
       <section className="work-list">
         <Container>
