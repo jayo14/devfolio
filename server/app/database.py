@@ -29,6 +29,7 @@ def run_auto_migrations(eng):
         ("target_audience", "TEXT DEFAULT ''"),
         ("solution", "TEXT DEFAULT ''"),
         ("why_now", "TEXT DEFAULT ''"),
+        ("technologies", "TEXT DEFAULT '[]'"),
     ]
     with eng.connect() as conn:
         try:
