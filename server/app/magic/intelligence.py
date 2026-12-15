@@ -5,114 +5,278 @@ import re
 import httpx
 
 
-def synthesize_project_intelligence(website_data: dict, repo_data: dict) -> dict:
-    """Combines verified website facts and repository analysis into structured project intelligence."""
-    # 1. Determine clean Project Name
-    name = ""
-    # Priority: repo name formatted, or website title cleaned
-    repo_name = repo_data.get("name", "")
-    if repo_name:
-        clean_repo_name = re.sub(r"[-_]+", " ", repo_name).title()
-        name = clean_repo_name
-    elif website_data.get("title"):
-        # Strip generic suffixes like " | Home", " - Welcome", " Official Website"
-        web_title = website_data.get("title", "")
-        clean_title = re.split(r"\s+[\|\-\–\—]\s+", web_title)[0].strip()
-        name = clean_title or web_title
+# ──────────────────────────────────────────────────────────────────────────────
+# Field/category keyword maps (used by the deterministic fallback)
+# ──────────────────────────────────────────────────────────────────────────────
+_FIELD_KEYWORDS = {
+    "Artificial Intelligence": [
+        "ai", "artificial intelligence", "machine learning", "llm", "gpt",
+        "agent", "automation", "computer vision", "nlp", "neural", "model",
+        "generative", "ml ", "deep learning",
+    ],
+    "Web3 / Blockchain": [
+        "web3", "blockchain", "crypto", "ethereum", "solana", "smart contract",
+        "defi", "nft", "token", "wallet", "solidity",
+    ],
+    "FinTech": [
+        "fintech", "finance", "banking", "payment", "pay", "transaction",
+        "invoice", "billing", "wallet", "ledger", "trading",
+    ],
+    "E-Commerce": [
+        "e-commerce", "ecommerce", "shop", "store", "cart", "checkout",
+        "marketplace", "retail", "d2c", "conversion",
+    ],
+    "HealthTech": [
+        "health", "medical", "clinic", "patient", "telehealth", "hipaa",
+        "wellness", "fitness", "pharma",
+    ],
+    "EdTech": [
+        "edtech", "education", "learning", "course", "student", "classroom",
+        "tutor", "academy", "school", "assignment",
+    ],
+    "Product Design & Development": [
+        "design", "studio", "portfolio", "creative", "agency", "ux", "ui",
+    ],
+    "Developer Infrastructure": [
+        "devops", "infrastructure", "ci/cd", "deployment", "api", "sdk",
+        "platform", "tooling", "cli", "automation",
+    ],
+}
 
+_FIELD_ROLE_HINTS = {
+    "Artificial Intelligence": "Lead AI Architect & Full-Stack Engineer",
+    "Web3 / Blockchain": "Lead Web3 Architect & Full-Stack Engineer",
+    "FinTech": "Lead FinTech Architect & Full-Stack Engineer",
+    "E-Commerce": "Lead E-Commerce Architect & Full-Stack Engineer",
+    "HealthTech": "Lead HealthTech Architect & Full-Stack Engineer",
+    "EdTech": "Lead EdTech Architect & Full-Stack Engineer",
+    "Product Design & Development": "Lead Product Architect & Full-Stack Engineer",
+    "Developer Infrastructure": "DevOps & Platform Engineer",
+}
+
+
+def _clean_name(name: str) -> str:
     if not name:
-        name = "Featured Project"
+        return "Featured Project"
+    clean = re.sub(r"\s+[\|\-\–\—]\s+.*$", "", name).strip()
+    clean = re.sub(r"[-_]+", " ", clean).title()
+    return clean or "Featured Project"
 
-    # 2. Determine Description
+
+def _infer_field_and_category(text_corpus: str, technologies: list) -> tuple:
+    """Infer (field, category) from project text + technology stack."""
+    best_field = "Full-Stack Development"
+    best_category = "Web Application"
+    best_score = 0
+
+    for field, keywords in _FIELD_KEYWORDS.items():
+        score = sum(1 for kw in keywords if kw in text_corpus)
+        if score > best_score:
+            best_score = score
+            best_field = field
+            best_category = _FIELD_ROLE_HINTS.get(field, "Web Application")
+
+    # Tech-based overrides when text signals are weak
+    tech_str = " ".join(technologies).lower()
+    if best_score == 0:
+        if any(k in tech_str for k in ("react", "next.js", "vue", "svelte", "astro")):
+            best_field = "Frontend & UI Architecture"
+            best_category = "Web Application"
+        elif any(k in tech_str for k in ("fastapi", "django", "express", "flask")):
+            best_field = "Backend Engineering & API Design"
+            best_category = "Backend Service"
+        elif any(k in tech_str for k in ("docker", "kubernetes", "aws", "terraform")):
+            best_field = "DevOps & Cloud Infrastructure"
+            best_category = "Infrastructure Platform"
+
+    return best_field, best_category
+
+
+def _domain_from_text(text_corpus: str) -> str:
+    """Pick a short, honest domain phrase from project text."""
+    for domain, keywords in _FIELD_KEYWORDS.items():
+        for kw in keywords:
+            if kw in text_corpus:
+                return domain.lower().replace(" & ", " ")
+    return "modern software development"
+
+
+def synthesize_project_intelligence(website_data: dict, repo_data: dict) -> dict:
+    """Combines verified website facts and repository analysis into structured
+    project intelligence.  Produces specific, project-grounded copy rather than
+    generic templates when no LLM is available.
+    """
+    # 1. Clean project name
+    name = _clean_name(
+        repo_data.get("name")
+        or website_data.get("title")
+        or "Featured Project"
+    )
+
+    # 2. Gather all available text signals
+    repo_desc = (repo_data.get("description") or "").strip()
+    web_desc = (website_data.get("description") or "").strip()
+    headings = website_data.get("headings") or []
+    navigation = website_data.get("navigation") or []
+    text_preview = (website_data.get("textPreview") or "").strip()
+    readme_snippet = (repo_data.get("readmeSnippet") or "").strip()
+
+    heading_text = " ".join(headings)
+    nav_text = " ".join(navigation)
+
+    # 3. Description — prefer real copy, fall back to an honest summary
     description = ""
-    repo_desc = repo_data.get("description", "").strip()
-    web_desc = website_data.get("description", "").strip()
-
-    if repo_desc and len(repo_desc) > 20:
+    if repo_desc and len(repo_desc) > 15:
         description = repo_desc
-    elif web_desc and len(web_desc) > 20:
+    elif web_desc and len(web_desc) > 15:
         description = web_desc
-    elif repo_data.get("readmeSnippet"):
-        lines = [line.strip("#* \t") for line in repo_data.get("readmeSnippet", "").split("\n") if line.strip()]
-        for line in lines[1:5]:
-            if len(line) > 30:
+    elif readme_snippet:
+        lines = [ln.strip("#* \t") for ln in readme_snippet.split("\n") if ln.strip()]
+        for line in lines[1:6]:
+            if len(line) > 25:
                 description = line
                 break
 
     if not description:
-        description = f"{name} is a modern digital application designed with a focus on seamless user experience and robust architecture."
+        # Build an honest, specific description from what we actually know
+        parts = []
+        if heading_text:
+            parts.append(heading_text[:200])
+        if web_desc:
+            parts.append(web_desc[:200])
+        description = ". ".join(p for p in parts if p) or (
+            f"{name} is a software project built with a focus on "
+            "delivering a clean user experience and reliable architecture."
+        )
+    if len(description) > 900:
+        description = description[:897].rsplit(" ", 1)[0] + "..."
 
-    # 3. Determine Field & Category
-    technologies = repo_data.get("technologies", [])
-    languages = repo_data.get("languages", [])
-    all_techs = sorted(list(set(technologies + languages)))
+    summary = (web_desc or repo_desc or description)[:220]
+    if len(summary) > 217:
+        summary = summary[:217].rsplit(" ", 1)[0] + "..."
 
-    field = "Full-Stack Development"
-    category = "Web Application"
+    # 4. Technologies — merge GitHub + live-website detections
+    repo_techs = repo_data.get("technologies", []) or []
+    repo_languages = repo_data.get("languages", []) or []
+    website_techs = website_data.get("websiteTechnologies", []) or []
+    all_techs = sorted(list(set(repo_techs + repo_languages + website_techs)))
 
-    tech_str = " ".join(all_techs).lower()
-    text_corpus = (name + " " + description + " " + tech_str).lower()
+    # 4. Field & category from actual content, not templates
+    text_corpus = " ".join(
+        [name, description, heading_text, nav_text, text_preview,
+         " ".join(all_techs)]
+    ).lower()
+    field, category = _infer_field_and_category(text_corpus, all_techs)
 
-    if any(k in text_corpus for k in ["fintech", "finance", "crypto", "banking", "payment"]):
-        field = "FinTech"
-        category = "Financial Platform"
-    elif any(k in text_corpus for k in ["nft", "web3", "blockchain", "solana", "ethereum"]):
-        field = "Web3 / Blockchain"
-        category = "Decentralized Application"
-    elif any(k in text_corpus for k in ["ai", "machine learning", "llm", "gpt", "model"]):
-        field = "Artificial Intelligence"
-        category = "AI Application"
-    elif any(k in text_corpus for k in ["e-commerce", "shop", "store", "cart", "commerce"]):
-        field = "E-Commerce"
-        category = "Digital Storefront"
-    elif any(k in text_corpus for k in ["design", "studio", "portfolio", "creative", "agency"]):
-        field = "Product Design & Development"
-        category = "Creative Showcase"
-    elif "react" in tech_str or "next" in tech_str or "vue" in tech_str:
-        field = "Frontend & UI Architecture"
-        category = "Web Application"
-
-    # 4. Inferred Client
+    # 5. Client
     client = name
     if repo_data.get("fullName"):
         owner = repo_data["fullName"].split("/")[0]
         if owner and len(owner) < 30:
             client = owner
 
-    # 5. Role
-    role = "Design & Full-Stack Development"
+    # 6. Role
+    role = _FIELD_ROLE_HINTS.get(field, "Design & Full-Stack Development")
 
-    # 6. Completed Date
+    # 7. Completed date
     completed_date = datetime.now().strftime("%Y-%m-%d")
 
-    # 7. Strategic Pillars (Summary, Problem, Who/Audience, Solution, Why Now)
-    summary = web_desc or repo_desc or f"{name} is an innovative solution built to streamline digital workflows and deliver high-performance user experiences."
-    if len(summary) > 220:
-        summary = summary[:217].rsplit(" ", 1)[0] + "..."
+    # 8. Strategic pillars — derived from actual content, not generic templates
+    domain = _domain_from_text(text_corpus)
+    tech_highlights = ", ".join(all_techs[:4]) if all_techs else "modern web technologies"
+    first_heading = headings[0] if headings else ""
 
-    if "ai" in text_corpus or "agent" in text_corpus or "model" in text_corpus or "llm" in text_corpus:
-        problem = "Navigating complex workflows and synthesizing disparate data streams currently requires tedious manual effort, slowing down decision-making and operational throughput."
-        target_audience = "Fast-moving product teams, analysts, and knowledge workers seeking automated, intelligent tooling to eliminate repetitive cognitive labor."
-        solution = f"{name} leverages intelligent automation and a modular architecture to streamline complex tasks with instant, contextual execution."
-        why_now = "Rapid advances in open AI foundation models and developer tooling make intelligent agentic orchestration practical, reliable, and cost-effective today."
-    elif "fintech" in text_corpus or "crypto" in text_corpus or "finance" in text_corpus:
-        problem = "Fragmented financial systems and legacy interfaces lead to transaction latency, opacity, and excessive overhead for modern digital users."
-        target_audience = "Digital-first consumers, financial institutions, and modern businesses demanding secure, real-time transaction rails and clear accounting."
-        solution = f"{name} introduces a unified, transparent transaction architecture that guarantees security, speed, and real-time reconciliation."
-        why_now = "Global regulatory clarity and the mainstream adoption of instant payment protocols make this the ideal inflection point for modern financial tooling."
-    elif "e-commerce" in text_corpus or "shop" in text_corpus or "store" in text_corpus:
-        problem = "Traditional online storefronts suffer from slow load times, high bounce rates, and cumbersome checkout flows that reduce buyer conversion."
-        target_audience = "Direct-to-consumer merchants and online retail businesses looking to maximize customer conversion, retention, and average order value."
-        solution = f"{name} delivers a blazing-fast, headless shopping experience with optimized friction-free conversion paths."
-        why_now = "Modern consumers demand sub-second mobile page loads and edge computing now enables global personalization at zero latency penalty."
+    # Problem — ground it in what the project actually frames as a pain point
+    if heading_text and len(heading_text) > 10:
+        # Use the first meaningful heading as the anchor for the problem
+        problem = (
+            f"{name} tackles friction in {domain}. Based on its stated mission "
+            f"({heading_text[:120]}), existing approaches leave teams "
+            "stitching together fragmented tools instead of shipping."
+        )
+    elif repo_desc and len(repo_desc) > 15:
+        problem = (
+            f"{name} addresses a specific pain point in {domain}: "
+            f"{repo_desc[:120]} — existing solutions force teams to "
+            "stitch together fragmented tools rather than delivering a cohesive workflow."
+        )
     else:
-        # Dynamic contextual synthesis from project name, description, and technologies
-        domain_name = web_desc or repo_desc or "digital workflows"
-        tech_highlights = ", ".join(all_techs[:3]) if all_techs else "modern web technologies"
-        problem = f"Existing approaches to {name.lower()} remain fragmented across disjointed interfaces, leading to excessive friction, administrative drag, and unpredictable user experiences."
-        target_audience = f"Forward-thinking teams and digital professionals seeking a streamlined, purpose-built platform to manage and scale their operations effortlessly."
-        solution = f"{name} introduces a unified system powered by {tech_highlights}, combining intuitive interface design with resilient, end-to-end execution."
-        why_now = f"The convergence of reactive UI frameworks, low-latency edge computing, and distributed APIs creates the perfect window to deliver {name} with unmatched responsiveness."
+        problem = (
+            f"{name} solves real friction in {domain} by unifying fragmented "
+            f"tooling ({tech_highlights}) into one coherent workflow, removing "
+            "the manual workarounds that slow teams down."
+        )
+
+    # Target audience — ground it in actual navigation/headings language
+    audience_candidates = [t for t in navigation if any(
+        k in t.lower() for k in ("team", "developer", "engineer", "founder",
+                                 "startup", "enterprise", "business", "student",
+                                 "creator", "designer", "product")
+    )]
+    if audience_candidates:
+        target_audience = (
+            f"{name} is built for {audience_candidates[0].lower()} and "
+            f"practitioners working in {domain} who need a purpose-built, "
+            "reliable platform rather than a generic one-size-fits-all tool."
+        )
+    else:
+        target_audience = (
+            f"Teams and practitioners working in {domain} who need a "
+            f"purpose-built platform for {tech_highlights.split(', ')[0] if all_techs else 'their workflow'}, "
+            "rather than a generic one-size-fits-all tool."
+        )
+
+    # Solution — name actual features visible on the site
+    feature_keywords = [t for t in headings + navigation if any(
+        k in t.lower() for k in ("dashboard", "api", "auth", "payment", "upload",
+                                 "analytics", "workflow", "automation", "agent",
+                                 "model", "deploy", "monitor", "track", "manage")
+    )]
+    if feature_keywords:
+        features = ", ".join(feature_keywords[:3])
+        solution = (
+            f"{name} provides a unified system powered by {tech_highlights}, "
+            f"featuring {features}. It combines an intuitive interface with "
+            "resilient, end-to-end execution so teams ship faster without "
+            "stitching together brittle integrations."
+        )
+    else:
+        solution = (
+            f"{name} introduces a unified system powered by {tech_highlights}, "
+            "combining an intuitive interface with resilient, end-to-end "
+            "execution so teams can ship faster without stitching together "
+            "brittle integrations."
+        )
+
+    # Why now — ground it in actual domain signals
+    if any(k in text_corpus for k in ("ai", "llm", "agent", "machine learning", "model")):
+        why_now = (
+            f"Rapid advances in foundation models and agent frameworks make "
+            f"{name}'s AI-driven approach practical, reliable, and "
+            "cost-effective to run in production today."
+        )
+    elif any(k in text_corpus for k in ("web3", "blockchain", "crypto", "smart contract", "defi")):
+        why_now = (
+            f"Blockchain infrastructure and smart-contract tooling have "
+            f"matured enough to make {name}'s domain approach viable "
+            "for production use today."
+        )
+    elif any(k in text_corpus for k in ("payment", "fintech", "finance", "billing", "transaction")):
+        why_now = (
+            f"Modern payment APIs and embedded finance infrastructure make "
+            f"{name}'s approach to {domain} practical and cost-effective today."
+        )
+    elif any(k in text_corpus for k in ("education", "course", "student", "learning", "classroom")):
+        why_now = (
+            f"The shift to digital learning platforms makes "
+            f"{name}'s approach to {domain} timely and accessible today."
+        )
+    else:
+        why_now = (
+            f"The convergence of modern frontend frameworks ({tech_highlights}) "
+            f"and reliable backend infrastructure makes now the right window "
+            f"to deliver {name} with responsive, production-grade reliability."
+        )
 
     return {
         "name": name,
@@ -163,6 +327,97 @@ def _parse_llm_json(text: str) -> dict | None:
     return None
 
 
+async def _call_llm_provider(
+    provider: str,
+    api_key: str,
+    model: str,
+    prompt: str,
+    timeout: float = 30.0,
+) -> dict | None:
+    """Call a single LLM provider with retry and return parsed JSON or None."""
+    from app.magic.retry import RetryConfig, retry_async
+
+    llm_retry = RetryConfig(max_retries=3, base_delay=2.0, max_delay=30.0)
+
+    async def _fetch() -> dict | None:
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            if provider == "groq":
+                res = await client.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": model,
+                        "messages": [{"role": "user", "content": prompt}],
+                        "temperature": 0.4,
+                        "response_format": {"type": "json_object"},
+                    },
+                )
+                if res.status_code in (401, 403):
+                    return None
+                res.raise_for_status()
+                data = res.json()
+                content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+                return _parse_llm_json(content)
+
+            elif provider == "together":
+                res = await client.post(
+                    "https://api.together.xyz/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": model,
+                        "messages": [{"role": "user", "content": prompt}],
+                        "temperature": 0.4,
+                    },
+                )
+                if res.status_code in (401, 403):
+                    return None
+                res.raise_for_status()
+                data = res.json()
+                content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+                return _parse_llm_json(content)
+
+            elif provider == "huggingface":
+                res = await client.post(
+                    f"https://api-inference.huggingface.co/models/{model}",
+                    headers={
+                        "Authorization": f"Bearer {api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "inputs": prompt,
+                        "parameters": {
+                            "max_new_tokens": 1500,
+                            "temperature": 0.4,
+                            "return_full_text": False,
+                        },
+                    },
+                )
+                if res.status_code in (401, 403):
+                    return None
+                res.raise_for_status()
+                data = res.json()
+                if isinstance(data, list) and data:
+                    content = data[0].get("generated_text", "")
+                elif isinstance(data, dict):
+                    content = data.get("generated_text", "")
+                else:
+                    content = str(data)
+                return _parse_llm_json(content)
+
+        return None
+
+    try:
+        return await retry_async(_fetch, config=llm_retry)
+    except Exception:
+        return None
+
+
 def _merge_ai_intelligence(base_intelligence: dict, ai_data: dict) -> None:
     target_aud = (
         ai_data.get("targetAudience")
@@ -196,9 +451,12 @@ async def generate_project_intelligence(website_data: dict, repo_data: dict) -> 
     """Generates project intelligence with strategic pillars (problem, who, solution, why now, summary).
 
     Priority order:
-      1. Dahl inference (MiniMax M2.7 → DeepSeek Flash → GLM 5.3 Flash)
-      2. Google Gemini (failover, tried only when all Dahl models fail)
-      3. Deterministic rule-based synthesis (always available, no API required)
+      1. Dahl inference (MiniMax M2.7 → GLM 4.5 Flash)
+      2. Groq (free tier — llama-3.3-70b-versatile)
+      3. Together AI (free tier — Meta-Llama-3.1-8B-Instruct-Turbo)
+      4. Hugging Face Inference API (free tier — Meta-Llama-3.1-8B-Instruct)
+      5. Google Gemini (failover)
+      6. Deterministic rule-based synthesis (always available, no API required)
     """
     base_intelligence = synthesize_project_intelligence(website_data, repo_data)
 
@@ -215,22 +473,29 @@ async def generate_project_intelligence(website_data: dict, repo_data: dict) -> 
     load_dotenv()
 
     dahl_key = (os.getenv("DAHL_API_KEY") or "").strip()
+    groq_key = (os.getenv("GROQ_API_KEY") or "").strip()
+    together_key = (os.getenv("TOGETHER_API_KEY") or "").strip()
+    hf_key = (os.getenv("HUGGINGFACE_API_KEY") or "").strip()
     gemini_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
 
-    if not dahl_key and not gemini_key:
+    if not any([dahl_key, groq_key, together_key, hf_key, gemini_key]):
         return base_intelligence
 
     readme_snippet = (repo_data.get("readmeSnippet") or "")[:1500]
     text_preview = (website_data.get("textPreview") or "")[:1500]
     navigation = website_data.get("navigation") or []
+    website_techs = website_data.get("websiteTechnologies") or []
+    repo_techs = repo_data.get("technologies") or []
+
     prompt = f"""You are an elite technology venture strategist, product architect, and portfolio copywriter.
 Analyze the following verified facts from a deployed project's website and GitHub repository.
 
 CRITICAL RULES — strictly enforced:
 - Every claim must be directly traceable to the source material below (website text, headings, navigation, description, or README).
 - Do NOT invent features, users, or pain points that are not evidenced in the source.
-- Do NOT use generic filler phrases such as "navigating complex workflows", "disparate data streams", "knowledge workers", "fast-moving product teams", "tedious manual effort", or any phrase that could apply to any product.
+- Do NOT use generic filler phrases such as "navigating complex workflows", "disparate data streams", "knowledge workers", "fast-moving product teams", "tedious manual effort", "seamless", "best-in-class", or any phrase that could apply to any product.
 - Write specifically about THIS project. If the source is sparse on a field, write a short honest sentence rather than padding with vague language.
+- Reference actual technologies detected in the stack: {', '.join(repo_techs + website_techs)}.
 
 Project Title: {website_data.get('title') or base_intelligence['name']}
 Website Description: {website_data.get('description')}
@@ -246,6 +511,7 @@ Stack Breakdown by Domain: {repo_data.get('stack')}
 Subprojects / Packages: {[f"{sp['path']}: {', '.join(sp['technologies'])}" for sp in repo_data.get('subprojects', [])]}
 Technologies: {repo_data.get('technologies')}
 Languages: {repo_data.get('languages')}
+| Website-Detected Technologies: {website_techs}
 
 Produce a thorough, deeply compelling, highly specific project analysis in JSON format with exactly these keys:
 - "name": Clean, punchy project title (e.g. {base_intelligence['name']})
@@ -262,13 +528,14 @@ Produce a thorough, deeply compelling, highly specific project analysis in JSON 
 
 Output ONLY valid JSON matching this schema."""
 
+    results = {}
+
     # ── 1. Dahl (top priority) ───────────────────────────────────────────────
     dahl_succeeded = False
     if dahl_key:
         dahl_models = [
-            "MiniMaxAI/MiniMax-M2.7",           # MiniMax M2.7
-            "deepseek-ai/DeepSeek-V4-Flash-0731",  # DeepSeek Flash
-            "zai-org/GLM-5.3-Flash",               # GLM 5.3 Flash
+            "MiniMaxAI/MiniMax-M2.7",
+            "zai-org/GLM-4.5-Flash",
         ]
         for model_name in dahl_models:
             try:
@@ -296,11 +563,35 @@ Output ONLY valid JSON matching this schema."""
             except Exception:
                 continue
 
-    # ── 2. Gemini (failover — only reached when all Dahl models fail) ────────
+    # ── 2. Groq (free tier, very fast) ───────────────────────────────────────
+    if not dahl_succeeded and groq_key:
+        ai_data = await _call_llm_provider("groq", groq_key, "llama-3.3-70b-versatile", prompt)
+        if ai_data:
+            _merge_ai_intelligence(base_intelligence, ai_data)
+            dahl_succeeded = True
+
+    # ── 3. Together AI (free tier) ───────────────────────────────────────────
+    if not dahl_succeeded and together_key:
+        ai_data = await _call_llm_provider(
+            "together", together_key, "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo", prompt
+        )
+        if ai_data:
+            _merge_ai_intelligence(base_intelligence, ai_data)
+            dahl_succeeded = True
+
+    # ── 4. Hugging Face Inference API (free tier) ────────────────────────────
+    if not dahl_succeeded and hf_key:
+        ai_data = await _call_llm_provider(
+            "huggingface", hf_key, "meta-llama/Meta-Llama-3.1-8B-Instruct", prompt
+        )
+        if ai_data:
+            _merge_ai_intelligence(base_intelligence, ai_data)
+            dahl_succeeded = True
+
+    # ── 5. Gemini (failover) ─────────────────────────────────────────────────
     if not dahl_succeeded and gemini_key:
         gemini_models = [
             "gemini-2.5-flash-lite",
-            "gemini-2.5-flash",
             "gemini-2.0-flash",
             "gemini-1.5-flash",
         ]
