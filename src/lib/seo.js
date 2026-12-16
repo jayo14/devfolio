@@ -9,7 +9,7 @@
 export const SITE = {
   name: "CodeGallantX",
   fullName: "CodeGallantX - Samuel John Portfolio",
-  url: "https://samueljohn.vercel.app",
+  url: "https://www.codegallantx.tech",
   email: "johnayobami77@proton.me",
   phone: "+2348067954912",
   description:
@@ -170,7 +170,6 @@ export function softwareApplicationJsonLd({
   field,
   technologies = [],
   client,
-  role,
   completedDate,
 } = {}) {
   return {
