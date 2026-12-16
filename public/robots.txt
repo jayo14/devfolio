@@ -1,5 +1,5 @@
 # Devfolio / CodeGallantX robots.txt
-# Production domain: https://samueljohn.vercel.app
+# Production domain: https://www.codegallantx.tech
 
 # ── Search crawlers (Googlebot, Bingbot, etc.) ───────────────────────────────
 User-agent: Googlebot
@@ -43,4 +43,4 @@ Disallow: /admin/
 Disallow: /api/
 
 # ── Sitemap ──────────────────────────────────────────────────────────────────
-Sitemap: https://samueljohn.vercel.app/sitemap.xml
+Sitemap: https://www.codegallantx.tech/sitemap.xml
