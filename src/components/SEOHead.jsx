@@ -41,12 +41,17 @@ export default function SEOHead({
   const canonical = url;
   const ogImage = imageUrl;
 
+  // Append brand suffix to titles that lack it, capped at ~60 chars for SERPs.
+  const BRAND = " | CodeGallantX";
+  const hasBrand = /CodeGallantX/i.test(title);
+  const displayTitle = hasBrand ? title : (title + BRAND).slice(0, 60);
+
   useEffect(() => {
     // Only run in browser
     if (typeof document === "undefined") return;
 
     // ── Title ──
-    document.title = title;
+    document.title = displayTitle;
 
     // ── Meta tags helper ──
     function setMeta(attrKey, attrValue, nameOrProperty = "name") {
@@ -76,7 +81,7 @@ export default function SEOHead({
     // Open Graph
     setMeta("og:type", type === "article" ? "article" : "website", "property");
     setMeta("og:url", url, "property");
-    setMeta("og:title", title, "property");
+    setMeta("og:title", displayTitle, "property");
     setMeta("og:description", description, "property");
     setMeta("og:image", ogImage, "property");
     setMeta("og:site_name", SITE.fullName, "property");
@@ -84,7 +89,7 @@ export default function SEOHead({
 
     // Twitter
     setMeta("twitter:card", "summary_large_image");
-    setMeta("twitter:title", title);
+    setMeta("twitter:title", displayTitle);
     setMeta("twitter:description", description);
     setMeta("twitter:image", ogImage);
 
@@ -93,7 +98,7 @@ export default function SEOHead({
 
     const pageSchemas = [];
     // WebPage + Breadcrumb on every public page
-    pageSchemas.push(jsonLdTagWrapper(webPageJsonLd({ path, title, description, imageUrl })));
+    pageSchemas.push(jsonLdTagWrapper(webPageJsonLd({ path, title: displayTitle, description, imageUrl })));
     if (breadcrumbs.length) {
       pageSchemas.push(jsonLdTagWrapper(breadcrumbJsonLd(breadcrumbs)));
     }
