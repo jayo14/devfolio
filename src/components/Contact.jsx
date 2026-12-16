@@ -5,6 +5,7 @@ import { z } from "zod";
 import PlusCorner from "./PlusCorner.jsx";
 import { Container } from "./Container.jsx";
 import SEOHead from "./SEOHead.jsx";
+import WhatsappButton from "./WhatsappButton.jsx";
 
 const schema = z.object({
   firstName: z.string().min(1, "First name is required"),
@@ -140,6 +141,9 @@ export function Contact({ standalone = false }) {
       <section id="contact" className={standalone ? "original-contact-page" : "original-contact-section"}>
         <Container>
           {!standalone && <div className="section-heading centered contact-heading"><p className="eyebrow">// Services</p><h2>Success is a team <br className="desktop-break" />play, right? <span>Let’s work together!</span></h2></div>}
+          <div className="whatsapp-button-wrap mb-10 sm:mb-16 max-w-[324px] mx-auto">
+            <WhatsappButton />
+          </div>
           <ContactForm />
         </Container>
       </section>
