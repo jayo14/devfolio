@@ -3,34 +3,34 @@
   "specVersion": "1.0",
   "name": "CodeGallantX Portfolio",
   "description": "Full-Stack Engineer & Product Designer Portfolio of Samuel John",
-  "url": "https://samueljohn.vercel.app/",
+  "url": "https://www.codegallantx.tech/",
   "entries": [
     {
       "id": "urn:codegallantx:about",
       "name": "About Samuel John",
       "type": "text/markdown",
-      "url": "https://samueljohn.vercel.app/llms.txt",
+      "url": "https://www.codegallantx.tech/llms.txt",
       "description": "Profile, technical competencies, tools, and background of Samuel John."
     },
     {
       "id": "urn:codegallantx:work",
       "name": "Selected Work Showcase",
       "type": "text/html",
-      "url": "https://samueljohn.vercel.app/work",
+      "url": "https://www.codegallantx.tech/work",
       "description": "Production web applications, digital products, and case studies."
     },
     {
       "id": "urn:codegallantx:blog",
       "name": "Engineering Blog",
       "type": "text/html",
-      "url": "https://samueljohn.vercel.app/blog",
+      "url": "https://www.codegallantx.tech/blog",
       "description": "Engineering insights, modern web development, and design patterns."
     },
     {
       "id": "urn:codegallantx:contact",
       "name": "Contact Inquiry",
       "type": "text/html",
-      "url": "https://samueljohn.vercel.app/contact",
+      "url": "https://www.codegallantx.tech/contact",
       "description": "Project inquiries, freelance contracts, and engineering collaborations."
     }
   ]
