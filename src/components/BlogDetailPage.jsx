@@ -17,9 +17,10 @@ const articles = {
 };
 
 const paragraphs = [
-  "Imperdiet faucibus ornare quis mus lorem a amet. Pulvinar diam lacinia diam semper ac dignissim tellus dolor purus in nibh pellentesque. Nisl luctus amet in ut ultricies orci faucibus sed euismod suspendisse cum eu massa.",
-  "Lacus sit dui posuere bibendum aliquet tempus. Amet pellentesque augue non lacus. Arcu tempor lectus elit ullamcorper nunc. Proin euismod ac pellentesque nec id convallis pellentesque semper.",
-  "Massa dui enim fermentum nunc purus viverra suspendisse risus tincidunt pulvinar a aliquam pharetra habitasse ullamcorper sed et egestas imperdiet nisi ultrices eget id.",
+  "Great developer tools and agency work both rest on the same principle: reduce the effort required to understand and act. Simplicity in UI means consistent components, generous whitespace, and a clear visual hierarchy so users can scan, comprehend, and complete tasks without friction.",
+  "Visual hierarchy guides attention. Use size, weight, color, and spacing to signal what matters most on the screen, and reserve the strongest emphasis for the primary action you want the user to take.",
+  "Whitespace is not empty space—it is a design tool that separates related ideas, lowers cognitive load, and makes dense technical content approachable.",
+  "Accessibility belongs in the foundation, not the finish. Sufficient contrast, keyboard operability, and clear labels ensure the interface works for everyone, including people using assistive technology.",
 ];
 
 export default function BlogDetailPage({ path }) {
@@ -49,7 +50,7 @@ export default function BlogDetailPage({ path }) {
         <Container>
           <div className="blog-detail-heading"><p className="eyebrow">JohnSmith</p><time dateTime="2025-04-22">Apr 22, 2025</time><h1>{article.title}</h1></div>
           <img className="blog-detail-image" src={article.image} alt={article.title} />
-          <div className="blog-detail-copy"><h2>Evaluate your spending</h2>{paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div>
+          <div className="blog-detail-copy"><h2>Principles Behind Simpler, More Effective Interfaces</h2>{paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div>
         </Container>
       </section>
       <Footer />
