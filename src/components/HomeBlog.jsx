@@ -36,7 +36,7 @@ function BlogCard({ title, image, href, platform, date, isExternal }) {
       >
         <img
           src={image || originalAssets.blogImages[0]}
-          alt=""
+          alt={title}
           width="600"
           height="400"
           className="blog-image"

@@ -53,7 +53,7 @@ export default function BlogPage() {
                     </div>
                     <div className="p-6 pt-0">
                       <a href={blog.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 font-mono text-sm text-accent hover:text-white transition-colors">
-                        Read on {blog.platform || "platform"} <ExternalLink size={14} />
+                        Read the full article on {blog.platform || "the original platform"} <ExternalLink size={14} />
                       </a>
                     </div>
                   </article>
