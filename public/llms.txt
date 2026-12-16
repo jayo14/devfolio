@@ -3,11 +3,11 @@
 > Full-stack engineer and product designer portfolio showcasing selected web applications, frontend architecture, backend systems, testimonials, and contact details. Built with React, Vite, Tailwind CSS, and a Python/FastAPI backend.
 
 ## Navigation & Work
-- [Home Page](https://samueljohn.vercel.app/): Main interactive portfolio showcase with engineering tech stack, core services, and client testimonials.
-- [About Us](https://samueljohn.vercel.app/about-us): Profile, technical competencies, tools, and background.
-- [Selected Work](https://samueljohn.vercel.app/work): Production web applications, digital products, and case studies.
-- [Blog](https://samueljohn.vercel.app/blog): Engineering insights, modern web development, and design patterns.
-- [Contact](https://samueljohn.vercel.app/contact): Project inquiries, freelance contracts, and engineering collaborations.
+- [Home Page](https://www.codegallantx.tech/): Main interactive portfolio showcase with engineering tech stack, core services, and client testimonials.
+- [About Us](https://www.codegallantx.tech/about-us): Profile, technical competencies, tools, and background.
+- [Selected Work](https://www.codegallantx.tech/work): Production web applications, digital products, and case studies.
+- [Blog](https://www.codegallantx.tech/blog): Engineering insights, modern web development, and design patterns.
+- [Contact](https://www.codegallantx.tech/contact): Project inquiries, freelance contracts, and engineering collaborations.
 
 ## Core Topic Pillars
 - Full-stack software engineering & product design
@@ -23,12 +23,12 @@
 - Core Focus: Web Performance, Responsive Architecture, Accessibility (WCAG AA), Core Web Vitals
 
 ## Canonical URLs
-- https://samueljohn.vercel.app/
-- https://samueljohn.vercel.app/about-us
-- https://samueljohn.vercel.app/work
-- https://samueljohn.vercel.app/blog
-- https://samueljohn.vercel.app/contact
-- https://samueljohn.vercel.app/ultility-pages/license
+- https://www.codegallantx.tech/
+- https://www.codegallantx.tech/about-us
+- https://www.codegallantx.tech/work
+- https://www.codegallantx.tech/blog
+- https://www.codegallantx.tech/contact
+- https://www.codegallantx.tech/ultility-pages/license
 
 ## Contact
 - Email: johnayobami77@proton.me
