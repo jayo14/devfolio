@@ -25,6 +25,7 @@ app.add_middleware(
     allow_origins=[
         "https://api.codegallantx.tech",
         "https://codegallantx.tech",
+        "https://www.codegallantx.tech",
         "http://localhost:5173",
     ],
     allow_credentials=True,
