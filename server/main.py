@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -20,14 +21,23 @@ app = FastAPI(title="Devfolio Admin API", version="1.0.0")
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
+# CORS origins: comma-separated list from CORS_ORIGINS env var, with sensible defaults.
+_default_origins = [
+    "https://api.codegallantx.tech",
+    "https://codegallantx.tech",
+    "https://www.codegallantx.tech",
+    "http://localhost:5173",
+]
+_env_origins = os.getenv("CORS_ORIGINS", "").strip()
+if _env_origins:
+    _configured_origins = [o.strip() for o in _env_origins.split(",") if o.strip()]
+else:
+    _configured_origins = _default_origins
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://api.codegallantx.tech",
-        "https://codegallantx.tech",
-        "https://www.codegallantx.tech",
-        "http://localhost:5173",
-    ],
+    allow_origins=_configured_origins,
+    allow_origin_regex=r"https://(.+\.)?codegallantx\.tech",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
