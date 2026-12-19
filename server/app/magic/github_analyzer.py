@@ -6,6 +6,7 @@ import re
 import httpx
 
 from app.magic.retry import RetryConfig, retry_async
+from app.magic.tech_catalog import EXTRA_FRAMEWORKS, FILE_TECHNOLOGIES, MANIFEST_NAMES
 
 logger = logging.getLogger("magic_github")
 
@@ -153,6 +154,9 @@ DOMAIN_FRAMEWORKS = {
     },
 }
 
+for _domain, _mapping in EXTRA_FRAMEWORKS.items():
+    DOMAIN_FRAMEWORKS.setdefault(_domain, {}).update(_mapping)
+
 # Flat lookup for backwards compatibility
 FLAT_FRAMEWORKS = {}
 for domain, mapping in DOMAIN_FRAMEWORKS.items():
@@ -196,6 +200,21 @@ async def _gh_get(client: httpx.AsyncClient, url: str, headers: dict, timeout: f
         return resp
 
     return await retry_async(_fetch, config=_gh_retry)
+
+
+def dependency_names(filename: str, content: str) -> set:
+    """Lower-cased dependency names declared in a non-npm manifest."""
+    if filename.endswith("go.mod"):
+        paths = re.findall(r"(?:github|gorm)\.(?:com|io)/[\w./-]+", content.lower())
+        return {part for path in paths for part in path.split("/")[1:]}
+    # "name==1.0", "name = ..." or "name: ^1.0" at the start of a line, or quoted (PEP 621).
+    names = re.findall(r"^\s*(?:gem\s+)?[\"']?([@A-Za-z0-9_./-]+)", content, re.MULTILINE)
+    names += re.findall(r"[\"']([@A-Za-z0-9_./-]+)(?=[\[<>=~!;\"' ])", content)
+    return {n.lower() for n in names}
+
+
+def matches(pattern: str, dependency: str) -> bool:
+    return dependency == pattern or dependency.startswith(f"{pattern}/")
 
 
 async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> dict:
@@ -297,9 +316,9 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
         # Scan for all subproject manifests in monorepos
         for p in tree_paths:
             base = p.split("/")[-1]
-            if base in ("package.json", "requirements.txt", "pyproject.toml", "app.json", "Dockerfile"):
+            if base in MANIFEST_NAMES:
                 add_target(p)
-            if len(manifest_targets) >= 12:  # Cap at 12 key manifests to preserve performance
+            if len(manifest_targets) >= 40:  # Bound the work on very large monorepos
                 break
 
         # If more than 1 package.json or multi-directory structure detected
@@ -361,6 +380,11 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
         categorized_stack["devops"].add("GitHub Actions")
         all_technologies.add("GitHub Actions")
 
+    for path in tree_paths if not fetch_error else []:
+        tool = FILE_TECHNOLOGIES.get(path.rsplit("/", 1)[-1])
+        if tool:
+            all_technologies.add(tool)
+
     # Inspect each manifest file
     for filename, content in manifest_contents.items():
         sub_folder = filename.rsplit("/", 1)[0] if "/" in filename else "root"
@@ -385,8 +409,8 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
                     lower_dep = dep_name.lower()
                     for domain, mapping in DOMAIN_FRAMEWORKS.items():
                         for pattern, label in mapping.items():
-                            if lower_dep == pattern or lower_dep.startswith((f"{pattern}/", f"{pattern}-")):
-                                categorized_stack[domain].add(label)
+                            if matches(pattern, lower_dep):
+                                categorized_stack.setdefault(domain, set()).add(label)
                                 all_technologies.add(label)
                                 sub_techs.add(label)
 
@@ -420,12 +444,12 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
                     "technologies": ["Expo", "React Native"],
                 })
 
-        elif filename.endswith(("requirements.txt", "pyproject.toml", "Pipfile")):
-            lower_text = content.lower()
+        elif not filename.endswith("Dockerfile") and filename.rsplit("/", 1)[-1] in MANIFEST_NAMES:
+            names = dependency_names(filename, content)
             for domain, mapping in DOMAIN_FRAMEWORKS.items():
                 for pattern, label in mapping.items():
-                    if re.search(rf"\b{re.escape(pattern)}\b", lower_text):
-                        categorized_stack[domain].add(label)
+                    if any(matches(pattern, name) for name in names):
+                        categorized_stack.setdefault(domain, set()).add(label)
                         all_technologies.add(label)
                         sub_techs.add(label)
             if sub_techs:

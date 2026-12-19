@@ -235,7 +235,7 @@ def synthesize_project_intelligence(website_data: dict, repo_data: dict) -> dict
         "field": field,
         "role": role,
         "completedDate": completed_date,
-        "technologies": all_techs[:12],
+        "technologies": all_techs,
         "theme": website_data.get("theme", {}),
         "aiGenerated": False,
     }
