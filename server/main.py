@@ -1,10 +1,12 @@
+import logging
 import os
 from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -33,6 +35,18 @@ if _env_origins:
     _configured_origins = [o.strip() for o in _env_origins.split(",") if o.strip()]
 else:
     _configured_origins = _default_origins
+
+
+# Registered before CORS so that CORS wraps it: unhandled errors then keep their
+# Access-Control-Allow-Origin header and the browser can read the real failure.
+@app.middleware("http")
+async def json_server_errors(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception:
+        logging.getLogger("devfolio").exception("Unhandled error on %s", request.url.path)
+        return JSONResponse({"detail": "Internal server error"}, status_code=500)
+
 
 app.add_middleware(
     CORSMiddleware,
