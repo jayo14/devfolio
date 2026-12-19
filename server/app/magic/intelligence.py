@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime
 import json
 import logging
@@ -362,6 +363,30 @@ async def _call_llm_provider(
         return None
 
 
+def _dashboard_providers() -> list:
+    """(provider, key, model) for every provider saved in the dashboard, best model first."""
+    from app.database import SessionLocal
+    from app.magic.ai_providers import decrypt_key, score_model
+    from app.models import AIProvider
+
+    with SessionLocal() as db:
+        saved = [(r.id, decrypt_key(r.api_key_encrypted), r.model) for r in db.query(AIProvider)]
+    return sorted((p for p in saved if p[1] and p[2]), key=lambda p: -score_model(p[2]))
+
+
+async def _call_dashboard_providers(prompt: str) -> dict | None:
+    from app.magic.ai_providers import chat
+
+    for provider, key, model in _dashboard_providers():
+        try:
+            data = _parse_llm_json(await asyncio.to_thread(chat, provider, key, model, prompt, 90.0))
+            if data:
+                return data
+        except Exception as e:
+            logger.warning("%s %s failed: %s", provider, model, type(e).__name__)
+    return None
+
+
 def _merge_ai_intelligence(base_intelligence: dict, ai_data: dict) -> None:
     target_aud = (
         ai_data.get("targetAudience")
@@ -423,7 +448,7 @@ async def generate_project_intelligence(website_data: dict, repo_data: dict) -> 
     hf_key = (os.getenv("HUGGINGFACE_API_KEY") or "").strip()
     gemini_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
 
-    if not any([dahl_key, groq_key, together_key, hf_key, gemini_key]):
+    if not any([dahl_key, groq_key, together_key, hf_key, gemini_key, _dashboard_providers()]):
         return base_intelligence
 
     readme_snippet = (repo_data.get("readmeSnippet") or "")[:4000]
@@ -473,7 +498,11 @@ Produce a thorough, deeply compelling, highly specific project analysis in JSON 
 
 Output ONLY valid JSON matching this schema."""
 
-    results = {}
+    # Providers chosen in the dashboard take priority over server environment keys.
+    ai_data = await _call_dashboard_providers(prompt)
+    if ai_data:
+        _merge_ai_intelligence(base_intelligence, ai_data)
+        return base_intelligence
 
     # ── 1. Dahl (top priority) ───────────────────────────────────────────────
     dahl_succeeded = False
