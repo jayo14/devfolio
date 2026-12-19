@@ -15,7 +15,13 @@ const awardsData = [
     image: originalAssets.awardImages[1],
     number: "02",
     year: "2023 - PRESENT",
-    tags: ["2ND PLACE, LAGOS IMPACT HACKATHON 2024"],
+    tags: [
+      "1ST PLACE, HACKAHOLICS 6.0",
+      "2ND PLACE, LAGOS IMPACT HACKATHON 2024",
+      "2ND PLACE, TALENVO HACKATHON",
+      "2ND PLACE, CANVATHON AFRICA",
+      "3RD PLACE, ENYATA x HACKMAMBA BUILD ONCHAIN",
+    ],
   },
   {
     title: "Outstanding Contribution to Open Source",

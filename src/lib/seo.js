@@ -60,7 +60,7 @@ export function personJsonLd() {
     alternateName: ["CodeGallantX", "codegallantx"],
     url: SITE.url,
     jobTitle: "Full-Stack Software Engineer",
-    award: "5x Hackathon Winner",
+    award: ["1st place, Hackaholics 6.0", "2nd place, Lagos Impact Hackathon 2024", "2nd place, Talenvo Hackathon", "2nd place, Canvathon Africa", "3rd place, Enyata x Hackmamba Build Onchain"],
     description: SITE.description,
     email: SITE.email,
     telephone: SITE.phone,
