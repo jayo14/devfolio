@@ -156,6 +156,7 @@ export default function MagicWizard({ isOpen, onClose, onProjectCreated }) {
     try {
       const fullWeb = normalizeWebsiteUrl(websiteUrl);
       const fullGh = toFullGithubUrl(githubUrl);
+      setJob(null);
       const id = await startMagicJob(fullWeb, fullGh);
       setJobId(id);
       setPhase("pipeline");
@@ -167,6 +168,7 @@ export default function MagicWizard({ isOpen, onClose, onProjectCreated }) {
   const handlePublish = async (e) => {
     e.preventDefault();
     if (!reviewForm.title.trim()) return;
+    setPollError(null);
     try {
       const payload = {
         ...reviewForm,
@@ -410,6 +412,17 @@ export default function MagicWizard({ isOpen, onClose, onProjectCreated }) {
               <h3>Review Project Card</h3>
               <p>Review the extracted intelligence, customize details, and publish.</p>
             </div>
+
+            {job?.steps
+              ?.filter((step) => step.status === "warning" || step.status === "failed")
+              .map((step) => (
+                <div key={step.id} className="admin-error-banner">
+                  <AlertCircle size={16} />
+                  <span>
+                    {step.label}: {step.message}
+                  </span>
+                </div>
+              ))}
 
             {pollError && (
               <div className="admin-error-banner">
