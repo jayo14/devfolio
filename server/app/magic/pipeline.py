@@ -136,7 +136,10 @@ async def execute_magic_pipeline(job_id: str):
             intelligence = await generate_project_intelligence(website_data, repo_data)
             job.ai_analysis_json = json.dumps(intelligence)
             db.commit()
-            update_job_step(db, job_id, "analyzing_project", "completed", f"Structured {len(intelligence.get('technologies', []))} technologies")
+            if intelligence.get("aiGenerated"):
+                update_job_step(db, job_id, "analyzing_project", "completed", f"Structured {len(intelligence.get('technologies', []))} technologies")
+            else:
+                update_job_step(db, job_id, "analyzing_project", "warning", "No AI provider responded; only your own project text was used")
         except Exception as e:
             logger.exception("Intelligence synthesis failed")
             intelligence = synthesize_project_intelligence(website_data, repo_data)

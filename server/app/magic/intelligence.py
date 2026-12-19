@@ -1,8 +1,11 @@
 from datetime import datetime
 import json
+import logging
 import os
 import re
 import httpx
+
+logger = logging.getLogger("magic_intelligence")
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -234,6 +237,7 @@ def synthesize_project_intelligence(website_data: dict, repo_data: dict) -> dict
         "completedDate": completed_date,
         "technologies": all_techs[:12],
         "theme": website_data.get("theme", {}),
+        "aiGenerated": False,
     }
 
 
@@ -353,7 +357,8 @@ async def _call_llm_provider(
 
     try:
         return await retry_async(_fetch, config=llm_retry)
-    except Exception:
+    except Exception as e:
+        logger.warning("%s request failed: %s", provider, type(e).__name__)
         return None
 
 
@@ -369,6 +374,7 @@ def _merge_ai_intelligence(base_intelligence: dict, ai_data: dict) -> None:
         or ai_data.get("why_now")
         or base_intelligence["whyNow"]
     )
+    base_intelligence["aiGenerated"] = True
     base_intelligence.update({
         "name": ai_data.get("name") or base_intelligence["name"],
         "summary": ai_data.get("summary") or base_intelligence["summary"],
@@ -499,7 +505,8 @@ Output ONLY valid JSON matching this schema."""
                             _merge_ai_intelligence(base_intelligence, ai_data)
                             dahl_succeeded = True
                             break
-            except Exception:
+            except Exception as e:
+                logger.warning("Dahl %s failed: %s", model_name, type(e).__name__)
                 continue
 
     # ── 2. Groq (free tier, very fast) ───────────────────────────────────────
