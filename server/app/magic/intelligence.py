@@ -55,6 +55,11 @@ _FIELD_ROLE_HINTS = {
 }
 
 
+def _mentions(text: str, keyword: str) -> bool:
+    """Whole-word match (plurals allowed), so "ai" does not match "maintain"."""
+    return bool(re.search(rf"(?<![a-z0-9]){re.escape(keyword.strip())}s?(?![a-z0-9])", text))
+
+
 def _clean_name(name: str) -> str:
     if not name:
         return "Featured Project"
@@ -70,7 +75,7 @@ def _infer_field_and_category(text_corpus: str, technologies: list) -> tuple:
     best_score = 0
 
     for field, keywords in _FIELD_KEYWORDS.items():
-        score = sum(1 for kw in keywords if kw in text_corpus)
+        score = sum(1 for kw in keywords if _mentions(text_corpus, kw))
         if score > best_score:
             best_score = score
             best_field = field
