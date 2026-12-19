@@ -125,7 +125,7 @@ DOMAIN_FRAMEWORKS = {
     "database": {
         "postgres": "PostgreSQL",
         "postgresql": "PostgreSQL",
-        "psycopg": "PostgreSQL (psycopg)",
+        "psycopg": "PostgreSQL",
         "psycopg2": "PostgreSQL",
         "mysql": "MySQL",
         "sqlite": "SQLite",
