@@ -6,6 +6,8 @@ import SplineScene from "./SplineScene.jsx";
 import WhatsappButton from "./WhatsappButton.jsx";
 import { Container } from "./Container.jsx";
 import { CounterCard } from "./CounterCard.jsx";
+import { useAdminStore } from "../lib/adminStore.js";
+import { extractProjectTechnologies } from "../lib/techLogos.js";
 
 const Hero = ({ showCounters = true }) => {
   const splineTrackRef = useRef(null);
@@ -13,6 +15,13 @@ const Hero = ({ showCounters = true }) => {
   const { scrollY } = useScroll();
   const scrollBarScale = useTransform(scrollY, [0, 600], [0, 1]);
   const [isDesktop, setIsDesktop] = useState(false);
+  const projects = useAdminStore((s) => s.projects);
+  const fetchProjects = useAdminStore((s) => s.fetchProjects);
+  const technologyCount = new Set(projects.flatMap(extractProjectTechnologies)).size;
+
+  useEffect(() => {
+    if (showCounters && projects.length === 0) fetchProjects();
+  }, [showCounters, projects.length, fetchProjects]);
 
   useEffect(() => {
     const mql = window.matchMedia("(min-width: 992px)");
@@ -154,10 +163,10 @@ const Hero = ({ showCounters = true }) => {
               )}
             </div>
           </div>
-          {showCounters && (
+          {showCounters && projects.length > 0 && (
             <div className="hero-content-right mt-12 lg:mt-0 flex flex-col items-start w-full">
-              <CounterCard label="Clients satisfied and repeating" targetNumber="95" hasBottomBorder={false} />
-              <CounterCard label="projects completed in 24 countries" targetNumber="86" suffix="+" hasBottomBorder />
+              <CounterCard label="Projects in my portfolio" targetNumber={String(projects.length)} hasBottomBorder={false} />
+              <CounterCard label="Technologies used across them" targetNumber={String(technologyCount)} hasBottomBorder />
             </div>
           )}
         </div>
