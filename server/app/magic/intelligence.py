@@ -68,6 +68,43 @@ def _clean_name(name: str) -> str:
     return clean or "Featured Project"
 
 
+_SECTION_HEADINGS = {
+    "problem": ("problem", "why", "motivation", "pain point", "background"),
+    "targetAudience": ("who is it for", "who it's for", "who is this for", "audience", "target users", "users"),
+    "solution": ("solution", "how it works", "features", "key features", "what it does"),
+    "whyNow": ("why now",),
+}
+
+
+def _strip_markdown(line: str) -> str:
+    line = re.sub(r"!\[[^\]]*\]\([^)]*\)|<[^>]+>", "", line)
+    line = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line)
+    return re.sub(r"[*_`>]+", "", line).strip()
+
+
+def _readme_sections(readme: str) -> dict:
+    """Return the author's own words for each pillar that has a README section."""
+    sections, heading, in_code = {}, "", False
+    for raw in readme.splitlines():
+        if raw.strip().startswith("```"):
+            in_code = not in_code
+            continue
+        if in_code:
+            continue
+        match = re.match(r"#{1,4}\s+(.*)", raw)
+        if match:
+            heading = re.sub(r"[^a-z' ]", "", match.group(1).lower()).strip()
+            heading = heading.removeprefix("the ")
+            continue
+        line = _strip_markdown(raw)
+        if not line or line.startswith(("|", "---")):
+            continue
+        for key, names in _SECTION_HEADINGS.items():
+            if heading in names:
+                sections.setdefault(key, []).append(re.sub(r"^(?:[-+]|\d+\.)\s+", "", line).rstrip(".") + ".")
+    return {k: " ".join(v)[:600].strip() for k, v in sections.items()}
+
+
 def _infer_field_and_category(text_corpus: str, technologies: list) -> tuple:
     """Infer (field, category) from project text + technology stack."""
     best_field = "Full-Stack Development"
@@ -97,19 +134,10 @@ def _infer_field_and_category(text_corpus: str, technologies: list) -> tuple:
     return best_field, best_category
 
 
-def _domain_from_text(text_corpus: str) -> str:
-    """Pick a short, honest domain phrase from project text."""
-    for domain, keywords in _FIELD_KEYWORDS.items():
-        for kw in keywords:
-            if kw in text_corpus:
-                return domain.lower().replace(" & ", " ")
-    return "modern software development"
-
-
 def synthesize_project_intelligence(website_data: dict, repo_data: dict) -> dict:
     """Combines verified website facts and repository analysis into structured
-    project intelligence.  Produces specific, project-grounded copy rather than
-    generic templates when no LLM is available.
+    project intelligence.  Without an LLM it only reuses the
+    project's own text and leaves unknown fields empty.
     """
     # 1. Clean project name
     name = _clean_name(
@@ -143,16 +171,7 @@ def synthesize_project_intelligence(website_data: dict, repo_data: dict) -> dict
                 break
 
     if not description:
-        # Build an honest, specific description from what we actually know
-        parts = []
-        if heading_text:
-            parts.append(heading_text[:200])
-        if web_desc:
-            parts.append(web_desc[:200])
-        description = ". ".join(p for p in parts if p) or (
-            f"{name} is a software project built with a focus on "
-            "delivering a clean user experience and reliable architecture."
-        )
+        description = web_desc or heading_text[:200]
     if len(description) > 900:
         description = description[:897].rsplit(" ", 1)[0] + "..."
 
@@ -186,102 +205,13 @@ def synthesize_project_intelligence(website_data: dict, repo_data: dict) -> dict
     # 7. Completed date
     completed_date = datetime.now().strftime("%Y-%m-%d")
 
-    # 8. Strategic pillars — derived from actual content, not generic templates
-    domain = _domain_from_text(text_corpus)
-    tech_highlights = ", ".join(all_techs[:4]) if all_techs else "modern web technologies"
-    first_heading = headings[0] if headings else ""
-
-    # Problem — ground it in what the project actually frames as a pain point
-    if heading_text and len(heading_text) > 10:
-        # Use the first meaningful heading as the anchor for the problem
-        problem = (
-            f"{name} tackles friction in {domain}. Based on its stated mission "
-            f"({heading_text[:120]}), existing approaches leave teams "
-            "stitching together fragmented tools instead of shipping."
-        )
-    elif repo_desc and len(repo_desc) > 15:
-        problem = (
-            f"{name} addresses a specific pain point in {domain}: "
-            f"{repo_desc[:120]} — existing solutions force teams to "
-            "stitch together fragmented tools rather than delivering a cohesive workflow."
-        )
-    else:
-        problem = (
-            f"{name} solves real friction in {domain} by unifying fragmented "
-            f"tooling ({tech_highlights}) into one coherent workflow, removing "
-            "the manual workarounds that slow teams down."
-        )
-
-    # Target audience — ground it in actual navigation/headings language
-    audience_candidates = [t for t in navigation if any(
-        k in t.lower() for k in ("team", "developer", "engineer", "founder",
-                                 "startup", "enterprise", "business", "student",
-                                 "creator", "designer", "product")
-    )]
-    if audience_candidates:
-        target_audience = (
-            f"{name} is built for {audience_candidates[0].lower()} and "
-            f"practitioners working in {domain} who need a purpose-built, "
-            "reliable platform rather than a generic one-size-fits-all tool."
-        )
-    else:
-        target_audience = (
-            f"Teams and practitioners working in {domain} who need a "
-            f"purpose-built platform for {tech_highlights.split(', ')[0] if all_techs else 'their workflow'}, "
-            "rather than a generic one-size-fits-all tool."
-        )
-
-    # Solution — name actual features visible on the site
-    feature_keywords = [t for t in headings + navigation if any(
-        k in t.lower() for k in ("dashboard", "api", "auth", "payment", "upload",
-                                 "analytics", "workflow", "automation", "agent",
-                                 "model", "deploy", "monitor", "track", "manage")
-    )]
-    if feature_keywords:
-        features = ", ".join(feature_keywords[:3])
-        solution = (
-            f"{name} provides a unified system powered by {tech_highlights}, "
-            f"featuring {features}. It combines an intuitive interface with "
-            "resilient, end-to-end execution so teams ship faster without "
-            "stitching together brittle integrations."
-        )
-    else:
-        solution = (
-            f"{name} introduces a unified system powered by {tech_highlights}, "
-            "combining an intuitive interface with resilient, end-to-end "
-            "execution so teams can ship faster without stitching together "
-            "brittle integrations."
-        )
-
-    # Why now — ground it in actual domain signals
-    if any(k in text_corpus for k in ("ai", "llm", "agent", "machine learning", "model")):
-        why_now = (
-            f"Rapid advances in foundation models and agent frameworks make "
-            f"{name}'s AI-driven approach practical, reliable, and "
-            "cost-effective to run in production today."
-        )
-    elif any(k in text_corpus for k in ("web3", "blockchain", "crypto", "smart contract", "defi")):
-        why_now = (
-            f"Blockchain infrastructure and smart-contract tooling have "
-            f"matured enough to make {name}'s domain approach viable "
-            "for production use today."
-        )
-    elif any(k in text_corpus for k in ("payment", "fintech", "finance", "billing", "transaction")):
-        why_now = (
-            f"Modern payment APIs and embedded finance infrastructure make "
-            f"{name}'s approach to {domain} practical and cost-effective today."
-        )
-    elif any(k in text_corpus for k in ("education", "course", "student", "learning", "classroom")):
-        why_now = (
-            f"The shift to digital learning platforms makes "
-            f"{name}'s approach to {domain} timely and accessible today."
-        )
-    else:
-        why_now = (
-            f"The convergence of modern frontend frameworks ({tech_highlights}) "
-            f"and reliable backend infrastructure makes now the right window "
-            f"to deliver {name} with responsive, production-grade reliability."
-        )
+    # 8. Strategic pillars — only what the project's author actually wrote.
+    #    A blank field is better than invented marketing copy.
+    pillars = _readme_sections(repo_data.get("readmeSnippet") or "")
+    problem = pillars.get("problem", "")
+    target_audience = pillars.get("targetAudience", "")
+    solution = pillars.get("solution", "")
+    why_now = pillars.get("whyNow", "")
 
     return {
         "name": name,
@@ -486,7 +416,7 @@ async def generate_project_intelligence(website_data: dict, repo_data: dict) -> 
     if not any([dahl_key, groq_key, together_key, hf_key, gemini_key]):
         return base_intelligence
 
-    readme_snippet = (repo_data.get("readmeSnippet") or "")[:1500]
+    readme_snippet = (repo_data.get("readmeSnippet") or "")[:4000]
     text_preview = (website_data.get("textPreview") or "")[:1500]
     navigation = website_data.get("navigation") or []
     website_techs = website_data.get("websiteTechnologies") or []
@@ -499,7 +429,7 @@ CRITICAL RULES — strictly enforced:
 - Every claim must be directly traceable to the source material below (website text, headings, navigation, description, or README).
 - Do NOT invent features, users, or pain points that are not evidenced in the source.
 - Do NOT use generic filler phrases such as "navigating complex workflows", "disparate data streams", "knowledge workers", "fast-moving product teams", "tedious manual effort", "seamless", "best-in-class", or any phrase that could apply to any product.
-- Write specifically about THIS project. If the source is sparse on a field, write a short honest sentence rather than padding with vague language.
+- Write specifically about THIS project. If the source says nothing about a field, return "" for it. Never pad.
 - Reference actual technologies detected in the stack: {', '.join(repo_techs + website_techs)}.
 
 Project Title: {website_data.get('title') or base_intelligence['name']}

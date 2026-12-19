@@ -291,7 +291,7 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
                 manifest_targets.append(p)
 
         # Always check README and root files
-        for root_file in ["README.md", "package.json", "requirements.txt", "pyproject.toml", "Dockerfile", "docker-compose.yml"]:
+        for root_file in ["README.md", "readme.md", "Readme.md", "package.json", "requirements.txt", "pyproject.toml", "Dockerfile", "docker-compose.yml"]:
             add_target(root_file)
 
         # Scan for all subproject manifests in monorepos
@@ -460,7 +460,7 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
     else:
         architecture = "Software Application"
 
-    readme_snippet = manifest_contents.get("README.md", "")[:1500]
+    readme_snippet = next((c for n, c in manifest_contents.items() if n.lower() == "readme.md"), "")[:8000]
 
     return {
         "name": repo_data.get("name", repo),
