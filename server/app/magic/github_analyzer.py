@@ -207,13 +207,25 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
 
     async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
         # 1. Fetch repository metadata (with retry)
+        fetch_error = ""
         try:
-            resp = await _gh_get(client, api_url, headers, timeout)
+            try:
+                resp = await _gh_get(client, api_url, headers, timeout)
+            except httpx.HTTPStatusError as e:
+                if e.response.status_code != 401 or "Authorization" not in headers:
+                    raise
+                # An expired token must not block reading a public repository.
+                logger.warning("GITHUB_TOKEN rejected; retrying anonymously")
+                del headers["Authorization"]
+                resp = await _gh_get(client, api_url, headers, timeout)
             repo_data = resp.json()
         except httpx.HTTPStatusError as e:
             if e.response.status_code == 404:
                 raise ValueError(f"GitHub repository '{owner}/{repo}' was not found or is private.")
             logger.warning("GitHub metadata fetch failed after retries: %s", e)
+            fetch_error = f"GitHub API returned HTTP {e.response.status_code}"
+            if e.response.status_code in (403, 429):
+                fetch_error += " (rate limit; set GITHUB_TOKEN on the server)"
             repo_data = {"name": repo, "description": "", "topics": []}
 
         # 2. Fetch repository languages (with retry)
@@ -224,7 +236,7 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
             logger.warning("GitHub languages fetch failed after retries: %s", e)
             languages_data = {}
 
-        default_branch = repo_data.get("default_branch", "main")
+        default_branch = repo_data.get("default_branch") or "HEAD"
 
         # 3. Discover file tree (Monorepo & multi-package discovery)
         tree_paths = []
@@ -463,4 +475,6 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
         "license": repo_data.get("license", {}).get("spdx_id") if repo_data.get("license") else None,
         "readmeSnippet": readme_snippet,
         "defaultBranch": default_branch,
+        "fetchError": fetch_error,
+        "pushedAt": repo_data.get("pushed_at") or "",
     }

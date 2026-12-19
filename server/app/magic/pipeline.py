@@ -83,7 +83,10 @@ async def execute_magic_pipeline(job_id: str):
             job.repo_data_json = json.dumps(repo_data)
             db.commit()
             tech_summary = ", ".join(repo_data.get("technologies", [])[:4]) or "Repository metadata"
-            update_job_step(db, job_id, "inspecting_repository", "completed", f"Detected {tech_summary}")
+            if repo_data.get("fetchError"):
+                update_job_step(db, job_id, "inspecting_repository", "warning", repo_data["fetchError"])
+            else:
+                update_job_step(db, job_id, "inspecting_repository", "completed", f"Detected {tech_summary}")
         except Exception as e:
             update_job_step(db, job_id, "inspecting_repository", "warning", f"Repo details limited: {e}")
             repo_data = {"name": github_url.split("/")[-1], "technologies": [], "languages": []}
