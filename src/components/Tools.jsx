@@ -19,7 +19,7 @@ import {
   SiTailwindcss,
   SiTypescript,
 } from "react-icons/si";
-import GhostButton from "./GhostButton.jsx";
+import WhatsappButton from "./WhatsappButton.jsx";
 import PlusCorner from "./PlusCorner.jsx";
 import { DUR } from "../lib/easing.js";
 import { Container } from "./Container.jsx";
@@ -100,7 +100,7 @@ const Tools = () => {
             </div>
 
             <div className="mt-8 lg:mt-0 w-full max-w-[324px]">
-              <GhostButton href="/work">NixtNocode</GhostButton>
+              <WhatsappButton />
             </div>
           </div>
 

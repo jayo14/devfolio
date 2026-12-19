@@ -3,7 +3,6 @@ import { motion, useTransform, useScroll } from "framer-motion";
 import gsap from "gsap";
 import Navbar from "./Navbar.jsx";
 import SplineScene from "./SplineScene.jsx";
-import GhostButton from "./GhostButton.jsx";
 import WhatsappButton from "./WhatsappButton.jsx";
 import { Container } from "./Container.jsx";
 import { CounterCard } from "./CounterCard.jsx";
@@ -134,8 +133,7 @@ const Hero = ({ showCounters = true }) => {
               <div className="hero-flex-left">
                 <div className="hero-desc-wrap mt-6 sm:mt-10 lg:mt-[110px]">
                   <div className="hero-button-wrap mb-10 sm:mb-16 lg:mb-[150px] w-full max-w-[324px]">
-                    <GhostButton href="/about-us">NixtNocode</GhostButton>
-                    <WhatsappButton className="mt-4 sm:mt-6 lg:mt-8" />
+                    <WhatsappButton />
                   </div>
                   <p className="hero-desc-text max-w-[324px] font-inconsolata text-sm sm:text-base text-white/75">
                     Full-stack engineer and product designer shipping production web
