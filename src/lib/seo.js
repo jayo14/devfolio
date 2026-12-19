@@ -8,12 +8,13 @@
 
 export const SITE = {
   name: "CodeGallantX",
-  fullName: "CodeGallantX - Samuel John Portfolio",
+  fullName: "Samuel John (CodeGallantX)",
+  title: "Samuel John (CodeGallantX) — Full-Stack Software Engineer",
   url: "https://www.codegallantx.tech",
   email: "johnayobami77@proton.me",
   phone: "+2348067954912",
   description:
-    "Full-stack engineer and product designer portfolio by Samuel John, showcasing selected web applications, product design, AI/ML engineering, testimonials, and contact details.",
+    "Samuel John, known online as CodeGallantX, is a full-stack software engineer building production web and AI applications with React, Next.js, Python and FastAPI.",
   twitter: "@JohnASamue24013",
 };
 
@@ -45,44 +46,22 @@ export function absoluteUrl(path = "/") {
   return `${base}${p}`;
 }
 
-export function organizationJsonLd() {
+export const PERSON_ID = `${SITE.url}/#person`;
+
+export function personJsonLd() {
   return {
     "@context": "https://schema.org",
-    "@type": "Organization",
-    "@id": `${SITE.url}/#organization`,
-    name: SITE.fullName,
-    alternateName: "CodeGallantX",
+    "@type": "Person",
+    "@id": PERSON_ID,
+    name: "Samuel John",
+    alternateName: ["CodeGallantX", "codegallantx"],
     url: SITE.url,
-    logo: LOGO_URL,
-    image: LOGO_URL,
+    jobTitle: "Full-Stack Software Engineer",
     description: SITE.description,
     email: SITE.email,
     telephone: SITE.phone,
-    address: {
-      "@type": "PostalAddress",
-      addressCountry: "NG",
-    },
-    contactPoint: [
-      {
-        "@type": "ContactPoint",
-        telephone: SITE.phone,
-        contactType: "customer service",
-        availableLanguage: ["en"],
-        email: SITE.email,
-      },
-    ],
-    sameAs: [
-      SOCIAL.github,
-      SOCIAL.twitter,
-      SOCIAL.linkedin,
-      SOCIAL.whatsapp,
-    ],
-    founder: {
-      "@type": "Person",
-      name: "Samuel John",
-      url: SITE.url,
-      jobTitle: "Full-Stack Engineer & Product Designer",
-    },
+    address: { "@type": "PostalAddress", addressCountry: "NG" },
+    sameAs: [SOCIAL.github, SOCIAL.twitter, SOCIAL.linkedin],
   };
 }
 
@@ -94,12 +73,7 @@ export function websiteJsonLd() {
     url: SITE.url,
     name: SITE.fullName,
     description: SITE.description,
-    publisher: { "@id": `${SITE.url}/#organization` },
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `${SITE.url}/search?q={search_term_string}`,
-      "query-input": "required name=search_term_string",
-    },
+    publisher: { "@id": PERSON_ID },
   };
 }
 
@@ -109,7 +83,7 @@ export function jsonLdTag(data) {
 }
 
 export function sitewideJsonLdHtml() {
-  return [organizationJsonLd(), websiteJsonLd()].map(jsonLdTag).join("\n");
+  return [personJsonLd(), websiteJsonLd()].map(jsonLdTag).join("\n");
 }
 
 export function webPageJsonLd({
@@ -131,7 +105,7 @@ export function webPageJsonLd({
     description: description,
     image: imageUrl,
     isPartOf: { "@id": `${SITE.url}/#website` },
-    publisher: { "@id": `${SITE.url}/#organization` },
+    publisher: { "@id": PERSON_ID },
     author: {
       "@type": "Person",
       name: author,
@@ -182,11 +156,9 @@ export function softwareApplicationJsonLd({
     description: description,
     image: imageUrl || DEFAULT_IMAGE_URL,
     url: absoluteUrl(path),
-    publisher: { "@id": `${SITE.url}/#organization` },
-    author: {
-      "@type": "Person",
-      name: client || "Samuel John",
-    },
+    publisher: { "@id": PERSON_ID },
+    author: { "@type": "Person", "@id": PERSON_ID, name: "Samuel John", url: SITE.url },
+    ...(client ? { sourceOrganization: { "@type": "Organization", name: client } } : {}),
     datePublished: completedDate,
     featureList: technologies,
     audience: {
@@ -221,12 +193,7 @@ export function articleJsonLd({
       name: author,
       url: SITE.url,
     },
-    publisher: {
-      "@type": "Organization",
-      name: SITE.fullName,
-      url: SITE.url,
-      logo: LOGO_URL,
-    },
+    publisher: { "@id": PERSON_ID },
     inLanguage: "en",
     keywords: tags,
     audience: {

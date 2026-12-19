@@ -29,10 +29,10 @@ function HomePage({ about = false }) {
     <>
       <SEOHead
         path={about ? "/about-us" : "/"}
-        title={about ? "About Us — CodeGallantX" : "CodeGallantX — Samuel John Portfolio"}
+        title={about ? "About Samuel John (CodeGallantX)" : SITE.title}
         description={
           about
-            ? "Profile, technical competencies, tools, and background of Samuel John — full-stack engineer and product designer."
+            ? "The skills, tools and background of Samuel John (CodeGallantX), a full-stack software engineer working across web, backend and AI."
             : SITE.description
         }
         breadcrumbs={about ? [{ name: "Home", url: "/" }, { name: "About Us" }] : [{ name: "Home" }]}

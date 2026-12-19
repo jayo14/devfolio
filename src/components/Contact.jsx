@@ -130,8 +130,8 @@ export function Contact({ standalone = false }) {
     <>
       <SEOHead
         path="/contact"
-        title="Contact — CodeGallantX"
-        description="Project inquiries, freelance contracts, and engineering collaborations with Samuel John. Full-stack engineer and product designer."
+        title="Hire Samuel John (CodeGallantX)"
+        description="Hire Samuel John (CodeGallantX) for web applications, AI features and backend systems. Open to freelance contracts and collaborations."
         breadcrumbs={[
           { name: "Home", url: "/" },
           { name: "Contact", url: "/contact" },

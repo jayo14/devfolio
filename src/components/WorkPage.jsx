@@ -91,8 +91,8 @@ export default function WorkPage() {
     <main>
       <SEOHead
         path="/work"
-        title="Our Work — CodeGallantX"
-        description="Selected production web applications, digital products, and case studies by Samuel John — full-stack engineering, AI/ML, Web3, FinTech, and EdTech."
+        title="Projects by Samuel John (CodeGallantX)"
+        description="Web and AI applications built by Samuel John (CodeGallantX), with the problem, approach and technology stack behind each project."
         breadcrumbs={[
           { name: "Home", url: "/" },
           { name: "Work", url: "/work" },

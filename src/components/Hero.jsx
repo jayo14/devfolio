@@ -136,8 +136,8 @@ const Hero = ({ showCounters = true }) => {
                     <WhatsappButton />
                   </div>
                   <p className="hero-desc-text max-w-[324px] font-inconsolata text-sm sm:text-base text-white/75">
-                    Full-stack engineer and product designer shipping production web
-                    applications — React, Next.js, Tailwind CSS, FastAPI, Python, and AI/ML
+                    Known online as CodeGallantX. Full-stack engineer and product
+                    designer shipping production web applications — React, Next.js, Tailwind CSS, FastAPI, Python, and AI/ML
                     agentic automation. Available for freelance contracts and engineering
                     collaborations.
                   </p>

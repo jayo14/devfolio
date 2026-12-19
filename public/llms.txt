@@ -1,9 +1,9 @@
-# CodeGallantX - Samuel John Portfolio
+# Samuel John (CodeGallantX)
 
-> Full-stack engineer and product designer portfolio showcasing selected web applications, frontend architecture, backend systems, testimonials, and contact details. Built with React, Vite, Tailwind CSS, and a Python/FastAPI backend.
+> Samuel John, known online as CodeGallantX, is a full-stack software engineer building production web and AI applications with React, Next.js, Python and FastAPI. CodeGallantX is Samuel John's professional alias across the internet.
 
 ## Navigation & Work
-- [Home Page](https://www.codegallantx.tech/): Main interactive portfolio showcase with engineering tech stack, core services, and client testimonials.
+- [Home Page](https://www.codegallantx.tech/): Overview, tech stack and services.
 - [About Us](https://www.codegallantx.tech/about-us): Profile, technical competencies, tools, and background.
 - [Selected Work](https://www.codegallantx.tech/work): Production web applications, digital products, and case studies.
 - [Blog](https://www.codegallantx.tech/blog): Engineering insights, modern web development, and design patterns.

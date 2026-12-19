@@ -1,8 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/ai-catalog.json",
   "specVersion": "1.0",
-  "name": "CodeGallantX Portfolio",
-  "description": "Full-Stack Engineer & Product Designer Portfolio of Samuel John",
+  "name": "Samuel John (CodeGallantX)",
+  "description": "Samuel John, known online as CodeGallantX, is a full-stack software engineer building production web and AI applications with React, Next.js, Python and FastAPI.",
   "entries": [
     {
       "id": "urn:codegallantx:about",

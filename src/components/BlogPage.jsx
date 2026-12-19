@@ -19,7 +19,7 @@ export default function BlogPage() {
       <SEOHead
         path="/blog"
         title="Engineering Blog — CodeGallantX"
-        description="Engineering insights, modern web development, and design patterns by Samuel John."
+        description="Engineering notes on web development and software design by Samuel John (CodeGallantX)."
         breadcrumbs={[
           { name: "Home", url: "/" },
           { name: "Blog", url: "/blog" },
