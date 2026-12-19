@@ -29,6 +29,10 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap-projects.xml",
+      "destination": "https://api.codegallantx.tech/sitemap-projects.xml"
+    },
+    {
       "source": "/((?!assets/|favicon.svg|arrow-top-right.svg|robots.txt|sitemap.xml|llms.txt|ai-catalog.json|.well-known/).*)",
       "destination": "/index.html"
     }

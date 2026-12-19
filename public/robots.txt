@@ -44,3 +44,4 @@ Disallow: /api/
 
 # ── Sitemap ──────────────────────────────────────────────────────────────────
 Sitemap: https://www.codegallantx.tech/sitemap.xml
+Sitemap: https://www.codegallantx.tech/sitemap-projects.xml

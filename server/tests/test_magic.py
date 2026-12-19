@@ -51,3 +51,14 @@ def test_refresh_images_updates_only_on_success(monkeypatch):
     updated = client.post(path, headers=headers).json()
     assert updated["imageUrl"] == updated["sliderImage"] == "https://example.com/new.jpg"
     client.delete(f"/api/projects/{project['id']}", headers=headers)
+
+
+def test_project_sitemap_lists_projects():
+    from test_api import client, get_auth_headers
+
+    headers = get_auth_headers()
+    project = client.post("/api/projects/", json={"title": "Sitemap Entry"}, headers=headers).json()
+    res = client.get("/sitemap-projects.xml")
+    assert res.headers["content-type"].startswith("application/xml")
+    assert f"/work/{project['slug']}</loc>" in res.text
+    client.delete(f"/api/projects/{project['id']}", headers=headers)
