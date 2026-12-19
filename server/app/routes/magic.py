@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, status
 from sqlalchemy.orm import Session
 
@@ -20,6 +21,9 @@ from app.magic.security import (
     ValidationError,
 )
 from app.magic.pipeline import execute_magic_pipeline, PIPELINE_STEPS
+from app.magic.image_refresh import build_project_cover
+
+logger = logging.getLogger("magic_routes")
 
 router = APIRouter(prefix="/api/magic", tags=["magic"])
 
@@ -189,4 +193,35 @@ def publish_magic_project(
     db.commit()
     db.refresh(project)
 
+    return ProjectOut.from_orm_model(project)
+
+
+@router.post("/projects/{project_id}/refresh-images", response_model=ProjectOut)
+def refresh_project_images(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Replaces an existing project's cover and slider images with a fresh mockup."""
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found.")
+    if not (project.live_url or "").strip():
+        raise HTTPException(status_code=422, detail="Project has no live URL.")
+
+    try:
+        cover = build_project_cover(project.id, project.live_url)
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except Exception as e:
+        logger.exception("Image refresh failed for %s", project.slug)
+        reason = str(e).strip().split("\n")[0][:200] or type(e).__name__
+        raise HTTPException(status_code=502, detail=f"Capture failed: {reason}")
+
+    # Keep the replaced URLs in the log so an unwanted change can be reverted.
+    logger.warning("Replacing images of %s: %s | %s", project.slug, project.image_url, project.slider_image)
+    project.image_url = cover
+    project.slider_image = cover
+    db.commit()
+    db.refresh(project)
     return ProjectOut.from_orm_model(project)
