@@ -4,23 +4,6 @@ import { Container } from "./Container.jsx";
 import { originalAssets } from "../lib/siteData.js";
 import { useAdminStore } from "../lib/adminStore.js";
 
-const staticPosts = [
-  {
-    title: "UI/UX for Developers: The Power of Simplicity",
-    image: originalAssets.blogImages[0],
-    href: "/blog/ui-ux-for-developers-the-power-of-simplicity",
-    platform: "Featured",
-    date: "Apr 22, 2025",
-  },
-  {
-    title: "Hubfolio agency revolutionizes work with the power of AI-Driven",
-    image: originalAssets.blogImages[1],
-    href: "/blog/hubfolio-agency-revolutionizes-work-with-the-power-of-ai-driven",
-    platform: "AI",
-    date: "Apr 22, 2025",
-  },
-];
-
 function BlogCard({ title, image, href, platform, date, isExternal }) {
   const [hovered, setHovered] = useState(false);
   return (
@@ -75,17 +58,16 @@ const HomeBlog = () => {
     if (blogLinks.length === 0) fetchBlogLinks();
   }, [blogLinks.length, fetchBlogLinks]);
 
-  const displayPosts =
-    blogLinks.length > 0
-      ? blogLinks.map((b) => ({
-          title: b.title,
-          image: b.coverImage || originalAssets.blogImages[0],
-          href: b.url,
-          platform: b.platform,
-          date: b.date,
-          isExternal: true,
-        }))
-      : staticPosts;
+  if (blogLinks.length === 0) return null;
+
+  const posts = blogLinks.map((b) => ({
+    title: b.title,
+    image: b.coverImage || originalAssets.blogImages[0],
+    href: b.url,
+    platform: b.platform,
+    date: b.date,
+    isExternal: true,
+  }));
 
   return (
     <section id="blog" className="original-home-blog bg-black text-white">
@@ -93,11 +75,11 @@ const HomeBlog = () => {
         <div className="section-heading centered">
           <p className="eyebrow">// Blogs</p>
           <h2>
-            Our <span>blogs</span>
+            My <span>blogs</span>
           </h2>
         </div>
         <div className="blog-grid">
-          {displayPosts.slice(0, 4).map((post, idx) => (
+          {posts.slice(0, 4).map((post, idx) => (
             <BlogCard key={post.href || idx} {...post} />
           ))}
         </div>

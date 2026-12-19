@@ -18,7 +18,6 @@ import { SITE } from "./lib/seo.js";
 // Code split secondary pages so the initial landing bundle is lightweight
 const WorkPage = lazy(() => import("./components/WorkPage.jsx"));
 const BlogPage = lazy(() => import("./components/BlogPage.jsx"));
-const BlogDetailPage = lazy(() => import("./components/BlogDetailPage.jsx"));
 const ProjectPage = lazy(() => import("./components/ProjectPage.jsx"));
 const LicensePage = lazy(() => import("./components/LicensePage.jsx"));
 const AdminPage = lazy(() => import("./components/AdminPage.jsx"));
@@ -79,13 +78,6 @@ export default function App() {
       <Suspense fallback={<div className="min-h-screen bg-black" />}>
         <Navbar />
         <BlogPage />
-      </Suspense>
-    );
-  } else if (path.startsWith("/blog/")) {
-    content = (
-      <Suspense fallback={<div className="min-h-screen bg-black" />}>
-        <Navbar />
-        <BlogDetailPage path={path} />
       </Suspense>
     );
   } else if (path === "/contact") {

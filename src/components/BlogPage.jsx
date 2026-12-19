@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { Container } from "./Container.jsx";
 import Footer from "./Footer.jsx";
 import SEOHead from "./SEOHead.jsx";
-import { originalAssets } from "../lib/siteData.js";
 import { useAdminStore } from "../lib/adminStore.js";
 import { ExternalLink } from "lucide-react";
 
@@ -28,13 +27,8 @@ export default function BlogPage() {
       <section className="blog-banner">
         <Container>
           <div className="section-heading"><p className="eyebrow">// Articles &amp; Insights</p><h1>Engineering Blog</h1><p className="mt-3 font-inconsolata text-sm text-neutral-400">Practical patterns in modern web development, AI/ML engineering, and product design.</p></div>
-          <article className="featured-blog-card">
-            <a href="/blog/boost-productivity-with-smart-tools" className="featured-blog-image"><img src={originalAssets.blogImages[0]} alt="Boost Productivity with Smart Tools" /></a>
-            <div className="featured-blog-copy"><p className="eyebrow">JohnSmith</p><h2>Boost Productivity with Smart Tools</h2><p>Learn how technology simplifies workflows and enhances team collaboration effectively.</p><time dateTime="2024-09-05">Sep 05, 2024</time></div>
-          </article>
-
           {blogLinks.length > 0 && (
-            <div className="mt-16 pt-12 border-t border-line">
+            <div className="mt-12 pt-12 border-t border-line">
               <div className="section-heading mb-10"><p className="eyebrow">// Articles &amp; Insights</p><h2>Publications &amp; <span>Articles</span></h2></div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {blogLinks.map((blog) => (
