@@ -10,7 +10,7 @@ from app.magic.website_inspector import inspect_website
 from app.magic.github_analyzer import inspect_github_repo
 from app.magic.asset_detector import detect_logo
 from app.magic.screenshot_mockup import capture_web_screenshots, create_mockup_composition, STATIC_MAGIC_DIR
-from app.magic.intelligence import generate_project_intelligence
+from app.magic.intelligence import generate_project_intelligence, synthesize_project_intelligence
 
 logger = logging.getLogger("magic_pipeline")
 
@@ -104,6 +104,7 @@ async def execute_magic_pipeline(job_id: str):
         # Step 4: Screenshot Capture
         update_job_step(db, job_id, "capturing_screenshots", "processing", "Rendering desktop & mobile viewports...")
         job_dir = STATIC_MAGIC_DIR / job_id
+        desktop_path = mobile_path = None
         try:
             desktop_path, mobile_path = await capture_web_screenshots(valid_web_url, job_dir)
             job.desktop_screenshot = f"/static/magic/{job_id}/desktop.png"
@@ -134,13 +135,17 @@ async def execute_magic_pipeline(job_id: str):
             db.commit()
             update_job_step(db, job_id, "analyzing_project", "completed", f"Structured {len(intelligence.get('technologies', []))} technologies")
         except Exception as e:
+            logger.exception("Intelligence synthesis failed")
+            intelligence = synthesize_project_intelligence(website_data, repo_data)
+            job.ai_analysis_json = json.dumps(intelligence)
+            db.commit()
             update_job_step(db, job_id, "analyzing_project", "warning", f"Using rule-based intelligence: {e}")
 
         # Step 6: Mockup Composition
         update_job_step(db, job_id, "generating_mockup", "processing", "Compositing multi-device presentation frame...")
         try:
             mockup_path = job_dir / "mockup.jpg"
-            theme_data = (intelligence and intelligence.get("theme")) or website_data.get("theme") or {}
+            theme_data = intelligence.get("theme") or website_data.get("theme") or {}
             create_mockup_composition(desktop_path, mobile_path, mockup_path, theme=theme_data)
             job.mockup_url = f"/static/magic/{job_id}/mockup.jpg"
 
