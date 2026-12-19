@@ -144,10 +144,10 @@ const Footer = () => {
                 johnayobami77@proton.me
               </a>
               <a
-                href="tel:+2348096044860"
+                href="tel:+2348067954912"
                 className="block font-mono text-base text-white/90 hover:text-accent transition-colors"
               >
-                +2348096044860
+                +2348067954912
               </a>
             </div>
           </div>

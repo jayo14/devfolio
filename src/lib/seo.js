@@ -12,7 +12,7 @@ export const SITE = {
   title: "Samuel John (CodeGallantX) — Full-Stack Software Engineer",
   url: "https://www.codegallantx.tech",
   email: "johnayobami77@proton.me",
-  phone: "+2348096044860",
+  phone: "+2348067954912",
   description:
     "Samuel John, known online as CodeGallantX, is a full-stack software engineer building production web and AI applications with React, Next.js, Python and FastAPI.",
   twitter: "@JohnASamue24013",
