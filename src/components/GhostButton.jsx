@@ -3,12 +3,13 @@ import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { EASE, DUR } from "../lib/easing.js";
 
-export function GhostButton({ children, href = "#", className = "" }) {
+export function GhostButton({ children, href = "#", className = "", ...linkProps }) {
   const [hovered, setHovered] = useState(false);
 
   return (
     <motion.a
       href={href}
+      {...linkProps}
       onHoverStart={() => setHovered(true)}
       onHoverEnd={() => setHovered(false)}
       whileTap={{ scale: 0.97 }}

@@ -18,6 +18,9 @@ export const SITE = {
   twitter: "@JohnASamue24013",
 };
 
+export const RESUME_URL =
+  "https://drive.google.com/file/d/1dksBl_lFUmNrPzgbrjIm3xdKvWtkweSc/view?usp=drive_link";
+
 export const LOGO_URL =
   "https://cdn.prod.website-files.com/67fcb048fa0321997d843f04/67fcc14dad82dcc3c1e3c98f_fb7499b361b41cce0650881b6dc1f265_logo-2x.png";
 export const DEFAULT_IMAGE_URL =

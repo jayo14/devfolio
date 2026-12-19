@@ -3,6 +3,8 @@ import { motion, useTransform, useScroll } from "framer-motion";
 import gsap from "gsap";
 import Navbar from "./Navbar.jsx";
 import SplineScene from "./SplineScene.jsx";
+import GhostButton from "./GhostButton.jsx";
+import { RESUME_URL } from "../lib/seo.js";
 import WhatsappButton from "./WhatsappButton.jsx";
 import { Container } from "./Container.jsx";
 import { CounterCard } from "./CounterCard.jsx";
@@ -143,6 +145,9 @@ const Hero = ({ showCounters = true }) => {
                 <div className="hero-desc-wrap mt-6 sm:mt-10 lg:mt-[110px]">
                   <div className="hero-button-wrap mb-10 sm:mb-16 lg:mb-[150px] w-full max-w-[324px]">
                     <WhatsappButton />
+                    <GhostButton href={RESUME_URL} target="_blank" rel="noopener noreferrer" className="mt-4 sm:mt-6">
+                      View Resume
+                    </GhostButton>
                   </div>
                   <p className="hero-desc-text max-w-[324px] font-inconsolata text-sm sm:text-base text-white/75">
                     Known online as CodeGallantX. Full-stack engineer and product
