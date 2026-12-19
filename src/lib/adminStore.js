@@ -335,6 +335,21 @@ export const useAdminStore = create((set, get) => ({
     }
   },
 
+  refreshProjectImages: async (projectId) => {
+    try {
+      const updated = await api(
+        `/api/magic/projects/${projectId}/refresh-images`,
+        { method: "POST" },
+        get().token
+      );
+      set((s) => ({ projects: s.projects.map((p) => (p.id === updated.id ? updated : p)) }));
+      return updated;
+    } catch (err) {
+      if (err.status === 401) get().logout();
+      throw err;
+    }
+  },
+
   uploadImage: async (file) => {
     return uploadImageFile(file, get().token);
   },

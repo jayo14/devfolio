@@ -14,6 +14,7 @@ import {
 import { useAdminStore } from "../lib/adminStore.js";
 import { resolveImageUrl } from "../lib/imageUrl.js";
 import TechStackList from "./TechStackList.jsx";
+import MagicImageRefresh from "./MagicImageRefresh.jsx";
 import { injectTechnologiesIntoDescription } from "../lib/techLogos.js";
 
 function normalizeWebsiteUrl(val) {
@@ -61,7 +62,7 @@ function toFullGithubUrl(val) {
 export default function MagicWizard({ isOpen, onClose, onProjectCreated }) {
   const { startMagicJob, fetchMagicJob, publishMagicJob, magicLoading } = useAdminStore();
 
-  // Wizard state: 'welcome' | 'sources' | 'pipeline' | 'review' | 'completed'
+  // Wizard state: 'welcome' | 'refresh' | 'sources' | 'pipeline' | 'review' | 'completed'
   const [phase, setPhase] = useState("welcome");
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [githubUrl, setGithubUrl] = useState("");
@@ -232,16 +233,22 @@ export default function MagicWizard({ isOpen, onClose, onProjectCreated }) {
               <button type="button" onClick={onClose} className="outline-button">
                 Cancel
               </button>
+              <button type="button" onClick={() => setPhase("refresh")} className="outline-button">
+                <RefreshCw size={16} /> Refresh existing images
+              </button>
               <button
                 type="button"
                 onClick={() => setPhase("sources")}
                 className="admin-primary-btn"
               >
-                Continue <ArrowRight size={16} />
+                New project <ArrowRight size={16} />
               </button>
             </div>
           </div>
         )}
+
+        {/* ── Image refresh for saved projects ── */}
+        {phase === "refresh" && <MagicImageRefresh onBack={() => setPhase("welcome")} />}
 
         {/* ── PHASE 2: PROJECT SOURCES ── */}
         {phase === "sources" && (
