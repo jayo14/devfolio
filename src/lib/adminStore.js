@@ -365,6 +365,15 @@ export const useAdminStore = create((set, get) => ({
     }
   },
 
+  aiRequest: async (path, opts = {}) => {
+    try {
+      return await api(`/api/ai${path}`, opts, get().token);
+    } catch (err) {
+      if (err.status === 401) get().logout();
+      throw err;
+    }
+  },
+
   uploadImage: async (file) => {
     return uploadImageFile(file, get().token);
   },

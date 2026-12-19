@@ -4,6 +4,7 @@ import { useAdminStore } from "../lib/adminStore.js";
 import { Pencil, Trash2, Plus, ExternalLink, X, Lock, LogOut, User as UserIcon, Eye, EyeOff, Search } from "lucide-react";
 import MagicButton from "./MagicButton.jsx";
 import MagicWizard from "./MagicWizard.jsx";
+import AIConfigTab from "./AIConfigTab.jsx";
 import ImageUploadField from "./ImageUploadField.jsx";
 import { resolveImageUrl } from "../lib/imageUrl.js";
 import TechStackList from "./TechStackList.jsx";
@@ -515,7 +516,7 @@ export default function AdminPage() {
 
   const [projectModal, setProjectModal] = useState(null); // null | "new" | project obj
   const [blogModal, setBlogModal] = useState(null);
-  const [tab, setTab] = useState("projects"); // "projects" | "blogs"
+  const [tab, setTab] = useState("projects"); // "projects" | "blogs" | "ai"
   const [magicOpen, setMagicOpen] = useState(false);
   const [projectSearch, setProjectSearch] = useState("");
 
@@ -655,6 +656,13 @@ export default function AdminPage() {
               >
                 Blog Links ({blogLinks.length})
               </button>
+              <button
+                type="button"
+                className={`admin-tab ${tab === "ai" ? "is-active" : ""}`}
+                onClick={() => setTab("ai")}
+              >
+                AI Configuration
+              </button>
             </div>
 
             {/* ── Projects tab ── */}
@@ -773,6 +781,8 @@ export default function AdminPage() {
                 )}
               </div>
             )}
+
+            {tab === "ai" && <AIConfigTab />}
 
             {/* ── Blog Links tab ── */}
             {tab === "blogs" && (
