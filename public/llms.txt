@@ -1,6 +1,14 @@
 # Samuel John (CodeGallantX)
 
-> Samuel John, known online as CodeGallantX, is a full-stack software engineer building production web and AI applications with React, Next.js, Python and FastAPI. CodeGallantX is Samuel John's professional alias across the internet. Samuel John has won five hackathons.
+> Samuel John, known online as CodeGallantX, is a full-stack software engineer building production web and AI applications with React, Next.js, Python and FastAPI. CodeGallantX is Samuel John's professional alias across the internet. Samuel John has won five hackathons, including 2nd place at the Lagos Impact Hackathon (2024).
+
+## Background
+- Based in Lagos, Nigeria
+- Full Stack Engineer, NeXa Esports (Jul 2025 – Sep 2025): real-time esports PWA
+- Frontend Engineer, Hypersence Technology (Jul 2024 – Aug 2025)
+- Full Stack Developer, freelance and contract (2024 – present)
+- B.Sc. Computer Science, Lagos State University of Science and Technology (expected 2028)
+- Resume: https://drive.google.com/file/d/1dksBl_lFUmNrPzgbrjIm3xdKvWtkweSc/view?usp=drive_link
 
 ## Navigation & Work
 - [Home Page](https://www.codegallantx.tech/): Overview, tech stack and services.

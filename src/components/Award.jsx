@@ -15,7 +15,7 @@ const awardsData = [
     image: originalAssets.awardImages[1],
     number: "02",
     year: "2023 - PRESENT",
-    tags: ["FULL STACK", "FASTAPI", "REACT"],
+    tags: ["2ND PLACE, LAGOS IMPACT HACKATHON 2024"],
   },
   {
     title: "Outstanding Contribution to Open Source",

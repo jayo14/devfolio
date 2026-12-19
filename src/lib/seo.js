@@ -64,7 +64,8 @@ export function personJsonLd() {
     description: SITE.description,
     email: SITE.email,
     telephone: SITE.phone,
-    address: { "@type": "PostalAddress", addressCountry: "NG" },
+    alumniOf: { "@type": "CollegeOrUniversity", name: "Lagos State University of Science and Technology" },
+    address: { "@type": "PostalAddress", addressLocality: "Lagos", addressCountry: "NG" },
     sameAs: [SOCIAL.github, SOCIAL.twitter, SOCIAL.linkedin],
   };
 }
