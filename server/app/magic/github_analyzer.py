@@ -166,6 +166,13 @@ IGNORED_PATH_SEGMENTS = {
 }
 
 
+# GitHub reports markup and config formats as languages; they are not a stack.
+NOISE_LANGUAGES = {
+    "HTML", "CSS", "SCSS", "Less", "Dockerfile", "Shell", "Makefile", "Mako",
+    "Procfile", "Batchfile", "PowerShell", "CMake", "PLpgSQL", "Roff", "Nix",
+}
+
+
 def should_skip_path(path: str) -> bool:
     parts = path.split("/")
     return any(p in IGNORED_PATH_SEGMENTS for p in parts)
@@ -336,7 +343,8 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
     subprojects = []
 
     # Add GitHub detected languages
-    for lang in languages_data.keys():
+    languages = [lang for lang in languages_data if lang not in NOISE_LANGUAGES]
+    for lang in languages:
         all_technologies.add(lang)
         if lang in ("JavaScript", "TypeScript", "HTML", "CSS", "Vue", "Svelte"):
             categorized_stack["frontend"].add(lang)
@@ -377,7 +385,7 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
                     lower_dep = dep_name.lower()
                     for domain, mapping in DOMAIN_FRAMEWORKS.items():
                         for pattern, label in mapping.items():
-                            if pattern in lower_dep:
+                            if lower_dep == pattern or lower_dep.startswith((f"{pattern}/", f"{pattern}-")):
                                 categorized_stack[domain].add(label)
                                 all_technologies.add(label)
                                 sub_techs.add(label)
@@ -427,12 +435,6 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
                     "technologies": sorted(list(sub_techs)),
                 })
 
-    # Add GitHub repository topics
-    for topic in repo_data.get("topics", []):
-        topic_title = topic.replace("-", " ").title()
-        if len(topic_title) < 22:
-            all_technologies.add(topic_title)
-
     # Infer Architecture Summary
     if is_monorepo:
         if categorized_stack["mobile"] and categorized_stack["frontend"] and categorized_stack["backend"]:
@@ -464,7 +466,7 @@ async def inspect_github_repo(owner: str, repo: str, timeout: float = 15.0) -> d
         "name": repo_data.get("name", repo),
         "fullName": f"{owner}/{repo}",
         "description": repo_data.get("description") or "",
-        "languages": list(languages_data.keys()),
+        "languages": languages,
         "technologies": sorted(list(all_technologies)),
         "isMonorepo": is_monorepo,
         "monorepoType": monorepo_type,
