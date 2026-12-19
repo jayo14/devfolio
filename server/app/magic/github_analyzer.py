@@ -1,10 +1,13 @@
 import asyncio
 import json
+import logging
 import os
 import re
 import httpx
 
 from app.magic.retry import RetryConfig, retry_async
+
+logger = logging.getLogger("magic_github")
 
 # Comprehensive mapping categorized by architectural domain
 DOMAIN_FRAMEWORKS = {
