@@ -12,7 +12,7 @@ export const SITE = {
   title: "Samuel John (CodeGallantX) — Full-Stack Software Engineer",
   url: "https://www.codegallantx.tech",
   email: "johnayobami77@proton.me",
-  phone: "+2348067954912",
+  phone: "+2348096044860",
   description:
     "Samuel John, known online as CodeGallantX, is a full-stack software engineer building production web and AI applications with React, Next.js, Python and FastAPI.",
   twitter: "@JohnASamue24013",
@@ -27,7 +27,7 @@ const SOCIAL = {
   github: "https://github.com/jayo14/",
   twitter: "https://x.com/JohnASamue24013",
   linkedin: "https://linkedin.com/in/john-samuel-cgx",
-  whatsapp: "https://wa.me/2348067954912",
+  whatsapp: "https://wa.me/2348096044860",
 };
 
 export function escapeHtml(text) {
