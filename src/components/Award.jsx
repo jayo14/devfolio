@@ -11,10 +11,10 @@ const awardsData = [
     tags: ["WEB DEVELOPMENT", "FRONTEND", "INNOVATION"],
   },
   {
-    title: "Hackathon Champion",
+    title: "5x Hackathon Winner",
     image: originalAssets.awardImages[1],
     number: "02",
-    year: "2023 - 2024",
+    year: "2023 - PRESENT",
     tags: ["FULL STACK", "FASTAPI", "REACT"],
   },
   {

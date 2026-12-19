@@ -1,6 +1,6 @@
 # Samuel John (CodeGallantX)
 
-> Samuel John, known online as CodeGallantX, is a full-stack software engineer building production web and AI applications with React, Next.js, Python and FastAPI. CodeGallantX is Samuel John's professional alias across the internet.
+> Samuel John, known online as CodeGallantX, is a full-stack software engineer building production web and AI applications with React, Next.js, Python and FastAPI. CodeGallantX is Samuel John's professional alias across the internet. Samuel John has won five hackathons.
 
 ## Navigation & Work
 - [Home Page](https://www.codegallantx.tech/): Overview, tech stack and services.

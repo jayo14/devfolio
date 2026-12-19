@@ -57,6 +57,7 @@ export function personJsonLd() {
     alternateName: ["CodeGallantX", "codegallantx"],
     url: SITE.url,
     jobTitle: "Full-Stack Software Engineer",
+    award: "5x Hackathon Winner",
     description: SITE.description,
     email: SITE.email,
     telephone: SITE.phone,
