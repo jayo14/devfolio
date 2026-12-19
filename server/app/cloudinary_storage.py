@@ -77,7 +77,6 @@ def upload_image(
         public_id=public_id,
         resource_type="image",
         content_type=content_type,
-        folder=folder,
         use_filename=False,
         unique_filename=False,  # public_id already made unique above
     )
