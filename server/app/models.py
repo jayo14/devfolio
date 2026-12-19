@@ -2,7 +2,7 @@ import re
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, String, Text, DateTime
+from sqlalchemy import Boolean, Column, Integer, String, Text, DateTime
 
 from app.database import Base
 
@@ -104,6 +104,22 @@ class MagicJob(Base):
 
     def __repr__(self):
         return f"<MagicJob {self.id} ({self.status})>"
+
+
+class AIProvider(Base):
+    __tablename__ = "ai_providers"
+
+    id = Column(String(32), primary_key=True)
+    api_key_encrypted = Column(Text, nullable=False)
+    model = Column(String(255), default="")
+    model_count = Column(Integer, default=0)
+    allow_paid = Column(Boolean, default=False)
+    updated_at = Column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
 
 
 class ContactMessage(Base):
