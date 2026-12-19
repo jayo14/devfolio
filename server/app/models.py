@@ -112,6 +112,7 @@ class AIProvider(Base):
     id = Column(String(32), primary_key=True)
     api_key_encrypted = Column(Text, nullable=False)
     model = Column(String(255), default="")
+    fallback_models = Column(Text, default="[]")
     model_count = Column(Integer, default=0)
     allow_paid = Column(Boolean, default=False)
     updated_at = Column(

@@ -45,6 +45,19 @@ function ProviderCard({ provider, onChange }) {
             <span className="break-all font-mono">{provider.model}</span>
           </div>
         )}
+        {provider.fallbacks?.length > 0 && (
+          <div className="text-xs text-neutral-400">
+            <p className="mb-1">Falls back to:</p>
+            <ol className="m-0 flex list-none flex-col gap-1 p-0">
+              {provider.fallbacks.map(({ model, iconUrl }) => (
+                <li key={model} className="flex items-center gap-2">
+                  {iconUrl && <img src={iconUrl} alt="" width="14" height="14" />}
+                  <span className="break-all font-mono">{model}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
         {provider.configured && (
           <p className="text-xs text-neutral-400">
             Best of {provider.modelCount} usable models · key ends {provider.keyHint}

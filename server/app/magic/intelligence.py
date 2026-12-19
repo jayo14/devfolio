@@ -364,27 +364,23 @@ async def _call_llm_provider(
 
 
 def _dashboard_providers() -> list:
-    """(provider, key, model) for every provider saved in the dashboard, best model first."""
+    """Providers saved in the dashboard, strongest primary model first."""
     from app.database import SessionLocal
     from app.magic.ai_providers import decrypt_key, score_model
     from app.models import AIProvider
 
     with SessionLocal() as db:
-        saved = [(r.id, decrypt_key(r.api_key_encrypted), r.model) for r in db.query(AIProvider)]
+        saved = [
+            (r.id, decrypt_key(r.api_key_encrypted), r.model, r.fallback_models, bool(r.allow_paid))
+            for r in db.query(AIProvider)
+        ]
     return sorted((p for p in saved if p[1] and p[2]), key=lambda p: -score_model(p[2]))
 
 
 async def _call_dashboard_providers(prompt: str) -> dict | None:
-    from app.magic.ai_providers import chat
+    from app.magic.ai_providers import generate
 
-    for provider, key, model in _dashboard_providers():
-        try:
-            data = _parse_llm_json(await asyncio.to_thread(chat, provider, key, model, prompt, 90.0))
-            if data:
-                return data
-        except Exception as e:
-            logger.warning("%s %s failed: %s", provider, model, type(e).__name__)
-    return None
+    return await asyncio.to_thread(generate, _dashboard_providers(), prompt, _parse_llm_json)
 
 
 def _merge_ai_intelligence(base_intelligence: dict, ai_data: dict) -> None:

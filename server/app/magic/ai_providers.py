@@ -2,8 +2,10 @@
 
 import base64
 import hashlib
+import json
 import logging
 import re
+import time
 
 import httpx
 from cryptography.fernet import Fernet, InvalidToken
@@ -45,7 +47,9 @@ FAMILY_SCORES = (
     (r"gpt-oss", 60), (r"gemma", 55), (r"llama|mistral", 50),
 )
 
-MAX_TEST_CALLS = 4
+MAX_TEST_CALLS = 6
+FALLBACKS_PER_PROVIDER = 4
+GENERATION_BUDGET_SECONDS = 240
 
 
 class ProviderError(Exception):
@@ -133,8 +137,23 @@ def list_models(provider: str, key: str) -> list:
         raise ProviderError("Could not fetch the model list; try again")
 
 
-def select_model(provider: str, key: str, allow_paid: bool = False) -> tuple[str, int]:
-    """Return (best model that answers with this key, number of usable models).
+def _family(model: str) -> str:
+    return next((pattern for pattern, _ in FAMILY_SCORES if re.search(pattern, model.lower())), model)
+
+
+def pick_fallbacks(ranked: list, primary: str) -> list:
+    """Next-best models, other families first so one outage does not take them all."""
+    rest = [m for m in ranked if m != primary]
+    seen, diverse = {_family(primary)}, []
+    for model in rest:
+        if _family(model) not in seen:
+            seen.add(_family(model))
+            diverse.append(model)
+    return (diverse + [m for m in rest if m not in diverse])[:FALLBACKS_PER_PROVIDER]
+
+
+def select_model(provider: str, key: str, allow_paid: bool = False) -> tuple[str, list, int]:
+    """Return (best model that answers with this key, fallbacks, number of usable models).
 
     OpenRouter and NVIDIA list models without checking the key, so the test call
     is also what proves the key works.
@@ -142,14 +161,50 @@ def select_model(provider: str, key: str, allow_paid: bool = False) -> tuple[str
     ranked = rank_models(provider, list_models(provider, key), allow_paid)
     if not ranked:
         raise ProviderError("No suitable chat model is available")
+    failed = []
     for model in ranked[:MAX_TEST_CALLS]:
         try:
-            if chat(provider, key, model, 'Reply with only this JSON: {"ok": true}', timeout=25.0):
-                return model, len(ranked)
+            if chat(provider, key, model, 'Reply with only this JSON: {"ok": true}', timeout=20.0):
+                usable = [m for m in ranked if m not in failed]
+                return model, pick_fallbacks(usable, model), len(ranked)
         except httpx.HTTPStatusError as e:
             if e.response.status_code in (401, 403):
                 raise ProviderError("The API key was rejected")
             logger.warning("%s %s unavailable: HTTP %s", provider, model, e.response.status_code)
         except (httpx.HTTPError, KeyError, IndexError, ValueError) as e:
             logger.warning("%s %s unavailable: %s", provider, model, type(e).__name__)
+        failed.append(model)
     raise ProviderError("None of the top models answered; check the key's access and quota")
+
+
+def generate(saved: list, prompt: str, parse):
+    """First parseable answer across every provider and its models, or None.
+
+    ``saved`` holds (provider, key, model, fallbacks_json, allow_paid), best provider first.
+    """
+    deadline = time.monotonic() + GENERATION_BUDGET_SECONDS
+    for provider, key, primary, fallbacks_json, allow_paid in saved:
+        fallbacks = json.loads(fallbacks_json or "[]")
+        if not fallbacks:  # saved before fallbacks were stored
+            try:
+                ranked = rank_models(provider, list_models(provider, key), allow_paid)
+                fallbacks = pick_fallbacks(ranked, primary)
+            except ProviderError as e:
+                logger.warning("%s fallbacks unavailable: %s", provider, e)
+
+        for model in [primary, *fallbacks]:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return None
+            try:
+                data = parse(chat(provider, key, model, prompt, timeout=min(remaining, 60.0)))
+                if data:
+                    return data
+                logger.warning("%s %s returned no usable JSON", provider, model)
+            except httpx.HTTPStatusError as e:
+                logger.warning("%s %s failed: HTTP %s", provider, model, e.response.status_code)
+                if e.response.status_code == 401:
+                    break  # the key is bad, so every model of this provider will be
+            except Exception as e:
+                logger.warning("%s %s failed: %s", provider, model, type(e).__name__)
+    return None

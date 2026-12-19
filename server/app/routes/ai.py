@@ -1,3 +1,5 @@
+import json
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -27,6 +29,9 @@ def _describe(provider_id: str, row: AIProvider | None) -> dict:
         "keyHint": f"…{key[-4:]}" if key else "",
         "model": row.model if key else "",
         "modelIconUrl": ai.model_icon(row.model) if key else "",
+        "fallbacks": [
+            {"model": m, "iconUrl": ai.model_icon(m)} for m in json.loads(row.fallback_models or "[]")
+        ] if key else [],
         "modelCount": row.model_count if key else 0,
         "allowPaid": bool(row and row.allow_paid),
     }
@@ -58,7 +63,7 @@ def save_provider(
         raise HTTPException(status_code=422, detail="Enter an API key.")
 
     try:
-        model, count = ai.select_model(provider_id, key, data.allowPaid)
+        model, fallbacks, count = ai.select_model(provider_id, key, data.allowPaid)
     except ai.ProviderError as e:
         raise HTTPException(status_code=422, detail=str(e))
 
@@ -67,6 +72,7 @@ def save_provider(
         db.add(row)
     row.api_key_encrypted = ai.encrypt_key(key)
     row.model = model
+    row.fallback_models = json.dumps(fallbacks)
     row.model_count = count
     row.allow_paid = data.allowPaid
     db.commit()
