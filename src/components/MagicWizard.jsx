@@ -234,7 +234,7 @@ export default function MagicWizard({ isOpen, onClose, onProjectCreated }) {
                 Cancel
               </button>
               <button type="button" onClick={() => setPhase("refresh")} className="outline-button">
-                <RefreshCw size={16} /> Refresh existing images
+                <RefreshCw size={16} /> Refresh existing projects
               </button>
               <button
                 type="button"

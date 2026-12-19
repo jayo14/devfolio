@@ -2,11 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { AlertCircle, ArrowLeft, Check, Loader2, RefreshCw } from "lucide-react";
 import { useAdminStore } from "../lib/adminStore.js";
 
-/** Re-captures cover images of saved projects, one at a time (each needs a browser). */
+/** Refreshes images and/or technologies of saved projects, one at a time. */
 export default function MagicImageRefresh({ onBack }) {
   const projects = useAdminStore((s) => s.projects);
   const refreshProjectImages = useAdminStore((s) => s.refreshProjectImages);
-  const eligible = projects.filter((p) => p.liveUrl?.trim());
+  const refreshProjectTechnologies = useAdminStore((s) => s.refreshProjectTechnologies);
+  const [doImages, setDoImages] = useState(true);
+  const [doTech, setDoTech] = useState(true);
+  const [repoUrls, setRepoUrls] = useState({});
+  // Images need a live site; technologies only need a repository.
+  const eligible = doTech ? projects : projects.filter((p) => p.liveUrl?.trim());
 
   const [skipped, setSkipped] = useState(() => new Set());
   const [results, setResults] = useState({});
@@ -38,12 +43,28 @@ export default function MagicImageRefresh({ onBack }) {
     for (const project of selected) {
       if (stopRef.current) break;
       setResult(project.id, { status: "processing" });
-      try {
-        await refreshProjectImages(project.id);
-        setResult(project.id, { status: "completed", message: "Images updated" });
-      } catch (err) {
-        setResult(project.id, { status: "failed", message: err.message });
+      const done = [];
+      const errors = [];
+      if (doTech) {
+        try {
+          const updated = await refreshProjectTechnologies(project.id, repoUrls[project.id]);
+          done.push(`${updated.technologies.length} technologies`);
+        } catch (err) {
+          errors.push(`Technologies: ${err.message}`);
+        }
       }
+      if (doImages && project.liveUrl?.trim()) {
+        try {
+          await refreshProjectImages(project.id);
+          done.push("images updated");
+        } catch (err) {
+          errors.push(`Images: ${err.message}`);
+        }
+      }
+      setResult(project.id, {
+        status: errors.length ? "failed" : "completed",
+        message: [...done, ...errors].join(" · "),
+      });
     }
     setRunning(false);
   };
@@ -51,11 +72,21 @@ export default function MagicImageRefresh({ onBack }) {
   return (
     <div className="magic-phase-pipeline">
       <div className="magic-pipeline-header">
-        <h3>Refresh project images</h3>
+        <h3>Refresh existing projects</h3>
         <p>
-          Screenshots each live site and replaces its cover and slider images. Untick any project
-          whose current image you want to keep. A failed capture leaves the project unchanged.
+          Images are replaced with fresh screenshots of the live site. Technologies found in the
+          GitHub repository are added to the existing list. A failed step leaves that data unchanged.
         </p>
+        <div className="mt-3 flex justify-center gap-6 text-sm">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={doImages} disabled={running} onChange={(e) => setDoImages(e.target.checked)} />
+            Images
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={doTech} disabled={running} onChange={(e) => setDoTech(e.target.checked)} />
+            Technologies
+          </label>
+        </div>
       </div>
 
       <div className="magic-step-list">
@@ -79,11 +110,20 @@ export default function MagicImageRefresh({ onBack }) {
               <div className="magic-step-details">
                 <strong className="magic-step-label">{project.title}</strong>
                 <p className="magic-step-msg">{result?.message || project.liveUrl}</p>
+                {result?.message?.includes("Technologies:") && (
+                  <input
+                    type="text"
+                    value={repoUrls[project.id] || ""}
+                    onChange={(e) => setRepoUrls({ ...repoUrls, [project.id]: e.target.value })}
+                    placeholder="https://github.com/owner/repo (several: separate with commas)"
+                    className="admin-input mt-2"
+                  />
+                )}
               </div>
             </label>
           );
         })}
-        {eligible.length === 0 && <p className="magic-step-msg">No project has a live URL.</p>}
+        {eligible.length === 0 && <p className="magic-step-msg">No projects to refresh.</p>}
       </div>
 
       <div className="admin-modal-actions pt-4">
@@ -96,7 +136,7 @@ export default function MagicImageRefresh({ onBack }) {
             <ArrowLeft size={16} /> Back
           </button>
         )}
-        <button type="button" onClick={run} disabled={running || !selected.length} className="admin-primary-btn">
+        <button type="button" onClick={run} disabled={running || !selected.length || !(doImages || doTech)} className="admin-primary-btn">
           <RefreshCw size={16} /> {running ? "Refreshing…" : `Refresh ${selected.length} projects`}
         </button>
       </div>
