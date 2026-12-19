@@ -43,18 +43,6 @@ _FIELD_KEYWORDS = {
     ],
 }
 
-_FIELD_ROLE_HINTS = {
-    "Artificial Intelligence": "Lead AI Architect & Full-Stack Engineer",
-    "Web3 / Blockchain": "Lead Web3 Architect & Full-Stack Engineer",
-    "FinTech": "Lead FinTech Architect & Full-Stack Engineer",
-    "E-Commerce": "Lead E-Commerce Architect & Full-Stack Engineer",
-    "HealthTech": "Lead HealthTech Architect & Full-Stack Engineer",
-    "EdTech": "Lead EdTech Architect & Full-Stack Engineer",
-    "Product Design & Development": "Lead Product Architect & Full-Stack Engineer",
-    "Developer Infrastructure": "DevOps & Platform Engineer",
-}
-
-
 def _mentions(text: str, keyword: str) -> bool:
     """Whole-word match (plurals allowed), so "ai" does not match "maintain"."""
     return bool(re.search(rf"(?<![a-z0-9]){re.escape(keyword.strip())}s?(?![a-z0-9])", text))
@@ -116,7 +104,7 @@ def _infer_field_and_category(text_corpus: str, technologies: list) -> tuple:
         if score > best_score:
             best_score = score
             best_field = field
-            best_category = _FIELD_ROLE_HINTS.get(field, "Web Application")
+            best_category = f"{field} Application"
 
     # Tech-based overrides when text signals are weak
     tech_str = " ".join(technologies).lower()
@@ -145,6 +133,12 @@ def synthesize_project_intelligence(website_data: dict, repo_data: dict) -> dict
         or website_data.get("title")
         or "Featured Project"
     )
+
+    # Keep the site's own casing ("SpeakPay") when it matches the repository name.
+    brand = re.split(r"\s+[|\-–—:]\s+", website_data.get("title") or "")[0].strip()
+    squash = lambda text: re.sub(r"[^a-z0-9]", "", text.lower())
+    if brand and squash(brand) == squash(name):
+        name = brand
 
     # 2. Gather all available text signals
     repo_desc = (repo_data.get("description") or "").strip()
@@ -200,10 +194,20 @@ def synthesize_project_intelligence(website_data: dict, repo_data: dict) -> dict
             client = owner
 
     # 6. Role
-    role = _FIELD_ROLE_HINTS.get(field, "Design & Full-Stack Development")
+    stack = repo_data.get("stack") or {}
+    if stack.get("mobile"):
+        role = "Mobile Developer"
+    elif stack.get("frontend") and stack.get("backend"):
+        role = "Full-Stack Developer"
+    elif stack.get("frontend"):
+        role = "Frontend Developer"
+    elif stack.get("backend"):
+        role = "Backend Developer"
+    else:
+        role = "Developer"
 
     # 7. Completed date
-    completed_date = datetime.now().strftime("%Y-%m-%d")
+    completed_date = (repo_data.get("pushedAt") or "")[:10] or datetime.now().strftime("%Y-%m-%d")
 
     # 8. Strategic pillars — only what the project's author actually wrote.
     #    A blank field is better than invented marketing copy.
