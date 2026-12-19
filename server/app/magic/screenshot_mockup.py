@@ -9,7 +9,19 @@ STATIC_MAGIC_DIR = Path(__file__).resolve().parent.parent.parent / "static" / "m
 STATIC_MAGIC_DIR.mkdir(parents=True, exist_ok=True)
 
 
-async def capture_web_screenshots(url: str, output_dir: Path) -> tuple[Path, Path]:
+async def _open_page(page, url: str):
+    """Load ``url``, rejecting error pages; sites that never go idle are still captured."""
+    response = await page.goto(url, wait_until="load", timeout=25000)
+    if response and response.status >= 400:
+        raise RuntimeError(f"Site returned HTTP {response.status}")
+    try:
+        await page.wait_for_load_state("networkidle", timeout=10000)
+    except Exception:
+        pass
+    await asyncio.sleep(1.5)  # Allow fonts and css animations to settle
+
+
+async def capture_web_screenshots(url: str, output_dir: Path, allow_fallback: bool = True) -> tuple[Path, Path]:
     """Captures real desktop (1440x900) and mobile (390x844) screenshots via Playwright."""
     output_dir.mkdir(parents=True, exist_ok=True)
     desktop_path = output_dir / "desktop.png"
@@ -31,8 +43,7 @@ async def capture_web_screenshots(url: str, output_dir: Path) -> tuple[Path, Pat
                 device_scale_factor=1,
             )
             page_desktop = await context_desktop.new_page()
-            await page_desktop.goto(url, wait_until="networkidle", timeout=25000)
-            await asyncio.sleep(1.5)  # Allow fonts and css animations to settle
+            await _open_page(page_desktop, url)
             await page_desktop.screenshot(path=str(desktop_path), full_page=False)
             await context_desktop.close()
 
@@ -44,15 +55,16 @@ async def capture_web_screenshots(url: str, output_dir: Path) -> tuple[Path, Pat
                 device_scale_factor=2,
             )
             page_mobile = await context_mobile.new_page()
-            await page_mobile.goto(url, wait_until="networkidle", timeout=25000)
-            await asyncio.sleep(1.5)
+            await _open_page(page_mobile, url)
             await page_mobile.screenshot(path=str(mobile_path), full_page=False)
             await context_mobile.close()
 
             await browser.close()
             return desktop_path, mobile_path
 
-    except Exception as e:
+    except Exception:
+        if not allow_fallback:
+            raise
         # Graceful deterministic fallback: render clean browser window preview
         render_fallback_screenshot(desktop_path, 1440, 900, url, is_mobile=False)
         render_fallback_screenshot(mobile_path, 390, 844, url, is_mobile=True)
