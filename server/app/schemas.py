@@ -226,6 +226,7 @@ class MagicJobOut(BaseModel):
 
 class MagicPublishRequest(BaseModel):
     title: str
+    technologies: list[str] = []
     description: str = ""
     summary: str = ""
     problem: str = ""

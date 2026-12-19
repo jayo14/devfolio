@@ -131,6 +131,12 @@ def publish_magic_project(
     if not job:
         raise HTTPException(status_code=404, detail="Magic job not found.")
 
+    # A retried publish returns the project already created for this job.
+    if job.created_project_id:
+        existing = db.query(Project).filter(Project.id == job.created_project_id).first()
+        if existing:
+            return ProjectOut.from_orm_model(existing)
+
     if not data.title.strip():
         raise HTTPException(status_code=400, detail="Project title is required.")
 
@@ -154,9 +160,8 @@ def publish_magic_project(
             ai_techs = ai_data.get("technologies", []) or []
     except Exception:
         pass
-    project_technologies = sorted(
-        list(set((data.technologies or []) + ai_techs))
-    )[:12]
+    # The reviewed list wins; detected technologies only fill an empty one.
+    project_technologies = list(dict.fromkeys(data.technologies or ai_techs))[:12]
 
     project = Project(
         id=pid,
