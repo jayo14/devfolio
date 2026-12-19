@@ -19,7 +19,7 @@ const Testimonial = () => (
           Client feedback <span>matters</span>
         </h2>
       </div>
-      <div className="flex flex-wrap justify-center gap-6">
+      <div className="mt-12 flex flex-wrap justify-center gap-6">
         {testimonials.map(({ name, quote, logo }) => (
           <figure key={name} className="testimonial-card relative m-0 w-full max-w-[560px] border border-line">
             <PlusCorner corner="bottom-right" color="accent" />
