@@ -242,6 +242,10 @@ class MagicPublishRequest(BaseModel):
     liveUrl: str = ""
 
 
+class MagicTechRefreshRequest(BaseModel):
+    githubUrl: str = ""
+
+
 # ── Contact Messages ─────────────────────────────────────────
 
 

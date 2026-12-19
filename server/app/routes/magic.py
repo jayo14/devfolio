@@ -12,6 +12,7 @@ from app.schemas import (
     MagicStep,
     MagicReviewData,
     MagicPublishRequest,
+    MagicTechRefreshRequest,
     ProjectOut,
 )
 from app.auth import get_current_user
@@ -22,6 +23,7 @@ from app.magic.security import (
 )
 from app.magic.pipeline import execute_magic_pipeline, PIPELINE_STEPS
 from app.magic.image_refresh import build_project_cover
+from app.magic.tech_refresh import detect_technologies, merge_technologies
 
 logger = logging.getLogger("magic_routes")
 
@@ -165,7 +167,7 @@ def publish_magic_project(
     except Exception:
         pass
     # The reviewed list wins; detected technologies only fill an empty one.
-    project_technologies = list(dict.fromkeys(data.technologies or ai_techs))[:12]
+    project_technologies = list(dict.fromkeys(data.technologies or ai_techs))
 
     project = Project(
         id=pid,
@@ -222,6 +224,38 @@ def refresh_project_images(
     logger.warning("Replacing images of %s: %s | %s", project.slug, project.image_url, project.slider_image)
     project.image_url = cover
     project.slider_image = cover
+    db.commit()
+    db.refresh(project)
+    return ProjectOut.from_orm_model(project)
+
+
+@router.post("/projects/{project_id}/refresh-technologies", response_model=ProjectOut)
+def refresh_project_technologies(
+    project_id: str,
+    data: MagicTechRefreshRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Adds the technologies found in the project's repositories to its stack."""
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found.")
+
+    urls = [u for u in data.githubUrl.replace(",", " ").split() if u]
+    if not urls:
+        job = db.query(MagicJob).filter(MagicJob.created_project_id == project.id).first()
+        urls = [job.github_url] if job else []
+
+    try:
+        detected = asyncio.run(detect_technologies(project, urls))
+    except (ValidationError, LookupError, ValueError) as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except Exception as e:
+        logger.exception("Technology refresh failed for %s", project.slug)
+        raise HTTPException(status_code=502, detail=str(e)[:200] or type(e).__name__)
+
+    existing = ProjectOut.from_orm_model(project).technologies
+    project.technologies = json.dumps(merge_technologies(existing, detected))
     db.commit()
     db.refresh(project)
     return ProjectOut.from_orm_model(project)

@@ -62,3 +62,25 @@ def test_project_sitemap_lists_projects():
     assert res.headers["content-type"].startswith("application/xml")
     assert f"/work/{project['slug']}</loc>" in res.text
     client.delete(f"/api/projects/{project['id']}", headers=headers)
+
+
+def test_dependency_names_and_exact_matching():
+    from app.magic.github_analyzer import DOMAIN_FRAMEWORKS, dependency_names, matches
+
+    assert {"fastapi", "uvicorn"} <= dependency_names("pyproject.toml", 'dependencies = ["fastapi>=1", "uvicorn[standard]"]')
+    assert "flutter_riverpod" in dependency_names("pubspec.yaml", "dependencies:\n  flutter_riverpod: ^2.0")
+    assert matches("@radix-ui", "@radix-ui/react-tabs")
+    assert not matches("next", "next-themes")
+    assert DOMAIN_FRAMEWORKS["web3"]["viem"] == "Viem"
+
+
+def test_match_repos_and_merge():
+    from app.magic.tech_refresh import match_repos, merge_technologies
+
+    repos = [
+        {"full_name": "jayo14/chirp-web", "name": "chirp-web", "homepage": "https://www.chirp.dev"},
+        {"full_name": "jayo14/Chirp", "name": "Chirp", "homepage": ""},
+        {"full_name": "jayo14/other", "name": "other", "homepage": None},
+    ]
+    assert match_repos(repos, "Chirp", "chirp", "https://chirp.dev/") == ["jayo14/Chirp", "jayo14/chirp-web"]
+    assert merge_technologies(["Next.js", "CSS"], ["NextJS", "Redis"]) == ["Next.js", "Redis"]
