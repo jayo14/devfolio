@@ -12,6 +12,7 @@ const awardsData = [
   },
   {
     title: "5x Hackathon Winner",
+    stacked: true,
     image: originalAssets.awardImages[1],
     number: "02",
     year: "2023 - PRESENT",
@@ -39,7 +40,7 @@ const awardsData = [
   },
 ];
 
-function AwardRow({ title, image, number, year, tags }) {
+function AwardRow({ title, image, number, year, tags, stacked }) {
   const [hovered, setHovered] = useState(false);
   return (
     <div
@@ -66,8 +67,8 @@ function AwardRow({ title, image, number, year, tags }) {
         <h3 className={hovered ? "is-active" : ""}>{title}</h3>
         <div className="award-tags">
           {tags.map((tag, idx) => (
-            <span key={tag}>
-              {idx > 0 && <i aria-hidden="true" />}
+            <span key={tag} className={stacked ? "w-full" : undefined}>
+              {idx > 0 && !stacked && <i aria-hidden="true" />}
               {tag}
             </span>
           ))}
