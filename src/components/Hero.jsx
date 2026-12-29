@@ -67,7 +67,7 @@ const Hero = ({ showCounters = true }) => {
     // High-performance GSAP quickTo() setters for pure rotational perspective tilt (no positional translation)
     const rotateXTo = gsap.quickTo(scene, "rotationX", { duration: 0.6, ease: "power2.out" });
     const rotateYTo = gsap.quickTo(scene, "rotationY", { duration: 0.6, ease: "power2.out" });
-    const rotateZTo = gsap.quickTo(scene, "rotationZ", { duration: 0.7, ease: "power2.out" });
+    const rotateZTo = gsap.quickTo(scene, "rotation", { duration: 0.7, ease: "power2.out" });
 
     const updateScroll = () => {
       const progress = Math.min(window.scrollY / 900, 1);
