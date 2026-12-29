@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { HiChevronLeft, HiChevronRight } from "react-icons/hi2";
@@ -42,18 +42,27 @@ const SelectedWork = () => {
     return () => clearInterval(timer);
   }, [slides.length]);
 
-  // Auto-retry fetch if error occurred during cold start spin up
+  // Auto-retry while the API cold-starts, but with backoff and a cap: an
+  // unbounded 4s loop against a down backend spams the console and the API
+  // forever. Manual retry resets the budget.
+  const retryAttempts = useRef(0);
   useEffect(() => {
-    if (slides.length > 0) return;
-    if (projectsError) {
+    if (slides.length > 0) {
+      retryAttempts.current = 0;
+      return;
+    }
+    if (projectsError && retryAttempts.current < 5) {
+      const delay = Math.min(4000 * 2 ** retryAttempts.current, 60000);
       const retryTimer = setTimeout(() => {
+        retryAttempts.current += 1;
         fetchProjects();
-      }, 4000);
+      }, delay);
       return () => clearTimeout(retryTimer);
     }
   }, [projectsError, slides.length, fetchProjects]);
 
   const handleManualRetry = useCallback(async () => {
+    retryAttempts.current = 0;
     setIsRetrying(true);
     await fetchProjects();
     setIsRetrying(false);

@@ -23,18 +23,35 @@ app = FastAPI(title="Devfolio Admin API", version="1.0.0")
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-# CORS origins: comma-separated list from CORS_ORIGINS env var, with sensible defaults.
+# CORS origins: the portfolio is served from both codegallantx.tech and
+# samueljohn.vercel.app, so both must be allowed or the browser blocks every
+# API read from the Vercel domain. CORS_ORIGINS (comma-separated) adds extra
+# origins on top of these defaults instead of replacing them, so a stale env
+# var on the host can never silently drop a production origin again.
 _default_origins = [
     "https://api.codegallantx.tech",
     "https://codegallantx.tech",
     "https://www.codegallantx.tech",
+    "https://samueljohn.vercel.app",
     "http://localhost:5173",
+    "http://127.0.0.1:5173",
 ]
+
+
+def _normalise_origin(origin: str) -> str:
+    # Browsers send Origin without a trailing slash or path; match that form
+    # so "https://example.com/" in an env var still works.
+    return origin.strip().rstrip("/").lower()
+
+
 _env_origins = os.getenv("CORS_ORIGINS", "").strip()
-if _env_origins:
-    _configured_origins = [o.strip() for o in _env_origins.split(",") if o.strip()]
-else:
-    _configured_origins = _default_origins
+_configured_origins = list(
+    dict.fromkeys(
+        _normalise_origin(o)
+        for o in [*_default_origins, *_env_origins.split(",")]
+        if o.strip()
+    )
+)
 
 
 # Registered before CORS so that CORS wraps it: unhandled errors then keep their
@@ -55,6 +72,9 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # Cache preflight results for a day so repeat visits skip the OPTIONS
+    # round trip (and its failure mode) entirely.
+    max_age=86400,
 )
 
 app.include_router(auth.router)
