@@ -29,11 +29,23 @@
   ],
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "https://api.codegallantx.tech/api/:path*"
+    },
+    {
+      "source": "/static/:path*",
+      "destination": "https://api.codegallantx.tech/static/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://api.codegallantx.tech/health"
+    },
+    {
       "source": "/sitemap-projects.xml",
       "destination": "https://api.codegallantx.tech/sitemap-projects.xml"
     },
     {
-      "source": "/((?!assets/|clients/|favicon.svg|arrow-top-right.svg|robots.txt|sitemap.xml|llms.txt|ai-catalog.json|.well-known/).*)",
+      "source": "/((?!assets/|clients/|api/|static/|favicon.svg|arrow-top-right.svg|robots.txt|sitemap.xml|llms.txt|ai-catalog.json|.well-known/).*)",
       "destination": "/index.html"
     }
   ]
