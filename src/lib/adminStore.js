@@ -23,6 +23,11 @@ function getSavedUser() {
 
 /* ── helpers ──────────────────────────────────────────────── */
 
+// Several components (Hero, SelectedWork, WorkPage...) ask for the same list
+// on mount. Share one in-flight request per list instead of firing a burst
+// of identical calls -- which also multiplied every failure in the console.
+const inFlight = { projects: null, blogLinks: null };
+
 async function api(path, opts = {}, token = null) {
   // Only declare a JSON body when there is one. Sending Content-Type on a
   // plain GET makes it a non-simple request, so the browser fires a CORS
@@ -146,16 +151,22 @@ export const useAdminStore = create((set, get) => ({
 
   // ── Projects ──────────────────────────────────────────────
 
-  fetchProjects: async () => {
+  fetchProjects: () => {
+    if (inFlight.projects) return inFlight.projects;
     set({ loading: true, projectsLoading: true, error: null, projectsError: null });
-    try {
-      const projects = await api("/api/projects/");
-      set({ projects, loading: false, projectsLoading: false, projectsLoaded: true });
-      return projects;
-    } catch (err) {
-      set({ error: err.message, projectsError: err.message, loading: false, projectsLoading: false, projectsLoaded: true });
-      return null;
-    }
+    inFlight.projects = (async () => {
+      try {
+        const projects = await api("/api/projects/");
+        set({ projects, loading: false, projectsLoading: false, projectsLoaded: true });
+        return projects;
+      } catch (err) {
+        set({ error: err.message, projectsError: err.message, loading: false, projectsLoading: false, projectsLoaded: true });
+        return null;
+      } finally {
+        inFlight.projects = null;
+      }
+    })();
+    return inFlight.projects;
   },
 
   addProject: async (project) => {
@@ -215,14 +226,22 @@ export const useAdminStore = create((set, get) => ({
 
   // ── Blog Links ────────────────────────────────────────────
 
-  fetchBlogLinks: async () => {
+  fetchBlogLinks: () => {
+    if (inFlight.blogLinks) return inFlight.blogLinks;
     set({ loading: true, error: null });
-    try {
-      const blogLinks = await api("/api/blogs/");
-      set({ blogLinks, loading: false });
-    } catch (err) {
-      set({ error: err.message, loading: false });
-    }
+    inFlight.blogLinks = (async () => {
+      try {
+        const blogLinks = await api("/api/blogs/");
+        set({ blogLinks, loading: false });
+        return blogLinks;
+      } catch (err) {
+        set({ error: err.message, loading: false });
+        return null;
+      } finally {
+        inFlight.blogLinks = null;
+      }
+    })();
+    return inFlight.blogLinks;
   },
 
   addBlogLink: async (link) => {
