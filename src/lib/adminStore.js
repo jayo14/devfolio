@@ -24,8 +24,11 @@ function getSavedUser() {
 /* ── helpers ──────────────────────────────────────────────── */
 
 async function api(path, opts = {}, token = null) {
+  // Only declare a JSON body when there is one. Sending Content-Type on a
+  // plain GET makes it a non-simple request, so the browser fires a CORS
+  // preflight first -- and a failed preflight blocks even public reads.
   const headers = {
-    "Content-Type": "application/json",
+    ...(opts.body ? { "Content-Type": "application/json" } : {}),
     ...opts.headers,
   };
   if (token) {
