@@ -29,6 +29,14 @@
   ],
   "rewrites": [
     {
+      "source": "/api/:path+/",
+      "destination": "https://api.codegallantx.tech/api/:path+/"
+    },
+    {
+      "source": "/static/:path+/",
+      "destination": "https://api.codegallantx.tech/static/:path+/"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://api.codegallantx.tech/api/:path*"
     },
