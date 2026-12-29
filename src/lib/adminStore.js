@@ -40,10 +40,27 @@ async function api(path, opts = {}, token = null) {
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...opts,
-    headers,
-  });
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...opts,
+      headers,
+    });
+  } catch (err) {
+    // A CORS block surfaces as a network TypeError with no response. For
+    // safe reads, retry same-origin: Vercel rewrites /api/* to the API
+    // host, so the browser never applies CORS. Writes are not retried --
+    // the first attempt may have reached the server even though the
+    // browser hid its response.
+    const method = (opts.method || "GET").toUpperCase();
+    const canProxy =
+      API_BASE &&
+      typeof window !== "undefined" &&
+      !API_BASE.startsWith(window.location.origin) &&
+      (method === "GET" || method === "HEAD");
+    if (!canProxy) throw err;
+    res = await fetch(path, { ...opts, headers });
+  }
 
   if (opts.method === "DELETE" && res.status === 204) return null;
 
