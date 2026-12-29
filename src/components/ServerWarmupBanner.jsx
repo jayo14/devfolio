@@ -15,15 +15,28 @@ export default function ServerWarmupBanner({ apiBaseUrl = import.meta.env.VITE_A
       }
     }, 1800);
 
+    // Do not claim "waking" forever when the backend is actually down.
+    const giveUpId = setTimeout(() => {
+      if (isMounted) setStatus("hidden");
+    }, 45000);
+
     const checkHealth = async () => {
       try {
-        let res = await fetch(healthUrl);
+        let res;
+        try {
+          res = await fetch(healthUrl);
+        } catch {
+          // Cross-origin health checks die with the same CORS block as the
+          // API reads; the same-origin proxy path does not.
+          res = await fetch("/api/health");
+        }
         if (!res.ok && rawUrl) {
           // Fallback to /api/health if /health returned non-200
           res = await fetch(`${rawUrl}/api/health`);
         }
         if (res.ok && isMounted) {
           clearTimeout(timerId);
+          clearTimeout(giveUpId);
           setStatus((current) => {
             if (current === "warming") {
               setTimeout(() => {
@@ -44,6 +57,7 @@ export default function ServerWarmupBanner({ apiBaseUrl = import.meta.env.VITE_A
     return () => {
       isMounted = false;
       clearTimeout(timerId);
+      clearTimeout(giveUpId);
     };
   }, [apiBaseUrl]);
 
